@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101113"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><title>MOCK LAB · Studio V10 Beta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101310;color:#f2f4ef;font:14px system-ui,-apple-system,sans-serif}main{max-width:1200px;margin:auto;padding:14px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}h1{font-size:24px;margin:0;letter-spacing:-1px}em{font-style:normal;color:#c7f99d}small,.muted{color:#aab5a8;font-size:11px;line-height:1.5}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start}.viewer{position:sticky;top:6px;min-width:0}.stage{position:relative;background:#232823;border:1px solid #353d33;border-radius:13px;overflow:hidden;min-height:100px;display:grid;place-items:center}canvas{display:block;max-width:100%;width:auto;height:auto;max-height:75svh;touch-action:none;user-select:none;-webkit-user-select:none}#empty{padding:55px 20px;text-align:center;color:#bac7b7}#empty[hidden],canvas[hidden],[hidden]{display:none!important}.tools{max-height:calc(100svh - 76px);overflow:auto;overscroll-behavior:contain;padding-right:4px}.group{padding:12px;border:1px solid #364033;border-radius:12px;margin-bottom:9px}.group h2{font-size:12px;letter-spacing:.08em;margin:0 0 8px}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row>*{flex:1}button,.upload,select{background:#2b332a;border:0;color:#eef2ed;border-radius:8px;padding:11px 7px;text-align:center;font:600 12px system-ui;cursor:pointer}button.primary,.upload.primary,button[aria-pressed=true]{background:#c7f99d;color:#182015}button:disabled{opacity:.35;cursor:default}.upload input{display:none}.line{display:flex;justify-content:space-between;font-size:11px;color:#bac5b8;margin-top:9px}input[type=range]{width:100%;height:24px;margin:0;accent-color:#c7f99d}input[type=checkbox]{accent-color:#c7f99d}#status{min-height:35px;font-size:12px;color:#c2cebf;margin:7px 2px}.toolbar{display:flex;gap:5px;margin-top:7px}.toolbar button{flex:1;padding:9px 3px;font-size:11px}footer{margin-top:10px}select{width:100%;text-align:left}.checks{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}#preview{margin-top:10px;padding:10px;border:1px solid #374333;border-radius:12px}#preview img{display:block;max-width:100%;max-height:45vh;margin:8px auto}#preview .row{margin-top:7px}@media(max-width:740px){main{padding:9px}.workspace{display:block}.viewer{top:0;z-index:5;background:#101310;padding-bottom:5px}.tools{max-height:none;overflow:visible;padding:0}canvas{max-height:49svh}h1{font-size:21px}.group{padding:10px}}
+body{background:#101113;color:#f5f5f7}.stage{background:#1d1f23;border-color:#303238;border-radius:20px}.group{background:#1d1f23;border:1px solid #2e3038;border-radius:18px;padding:15px}.group h2{color:#b7b9c4;letter-spacing:.035em}.viewer{background:#101113}button,.upload,select{background:#26282d;color:#f5f5f7;border-radius:12px}button.primary,.upload.primary,button[aria-pressed=true]{background:#c4e8ba;color:#161820}em{color:#c4e8ba}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:0 0 10px}.tabs button{font-size:11px;padding:12px 4px}.history{display:flex;gap:6px;margin:8px 0}.history button{flex:1}.aiStatus{font-size:12px;color:#c5c8d4;line-height:1.5;min-height:35px}input[type=range],input[type=checkbox]{accent-color:#c4e8ba}#autoPanel progress{width:100%;accent-color:#c4e8ba}.muted,small{color:#96999f}#status{color:#bfc2ce}@media(max-width:740px){.viewer{background:#101113}canvas{max-height:44svh}.history button{padding:8px 5px}.group{padding:12px}}.toolbar{flex-wrap:wrap}.toolbar button{min-width:54px}.group .row+.line{margin-top:14px}@media(max-width:740px){.toolbar button{min-width:48px;padding:9px 2px}} 
+/* Mobile canvas-first layout. The original desktop two-column layout is retained. */
+.stage{isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:260px}
+.stage canvas{flex:none;transform-origin:center;will-change:transform}
+.stagebar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 7px}
+.stagebar button{padding:9px 10px;white-space:nowrap}
+.stagebar .spacer{flex:1}.stagebar #photoOpen{font-size:11px}
+#empty{cursor:pointer;max-width:100%;padding:30px 12px}#empty strong{display:block;font-size:16px;color:#eef0f6;margin:8px}
+#empty .plus{display:grid;place-items:center;margin:0 auto 12px;width:52px;height:52px;border:1px solid #454854;border-radius:18px;font-size:29px;color:#c4e8ba}
+#aiMini{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px;padding:0 2px;font-size:10px}
+#status{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:5px 2px;font-size:11px}
+#sheetToggle{display:none}.sheetHandle{display:none}
+#photoMenu{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0009;padding:18px}
+#photoMenu .menuCard{width:min(100%,360px);background:#1c1e25;border:1px solid #373a45;border-radius:22px;padding:18px;box-shadow:0 12px 50px #0007}
+.menuCard h2{font-size:17px;margin:0 0 4px}.menuCard .row{margin:8px 0}.menuCard button{width:100%;margin-top:7px;padding:13px}
+#photoCamera{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.lightingModes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}.lightingModes button{font-size:11px;padding:9px 4px}
+#zoomHint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;white-space:nowrap;border-radius:20px;background:#15161bd9;color:#e3e6ee;padding:6px 12px;font-size:11px}
+body.focus-view .tools,body.focus-view .toolbar,body.focus-view footer,body.focus-view #status,body.focus-view #aiMini{display:none!important}
+body.focus-view .workspace{display:block}
+body.focus-view .stage{height:calc(100dvh - 125px)}
+body.focus-view canvas{max-height:100%}
+@media(max-width:740px){
+ html,body{height:100%;overflow:hidden}
+ main{height:100dvh;min-height:0;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 8px max(5px,env(safe-area-inset-bottom));overflow:hidden}
+ header{flex:none;margin:0 0 7px;padding:0 3px}header h1{font-size:20px;line-height:1.1}header small{font-size:9px}
+ .workspace{display:flex;flex-direction:column;flex:1;min-height:0;gap:5px;overflow:hidden}
+ .viewer{position:relative;top:auto;z-index:auto;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0}
+ .stagebar{flex:none;margin:0 0 5px;gap:4px}.stagebar button{font-size:10px;min-width:32px;padding:7px 6px}
+ .stage{flex:1;min-height:0;border-radius:14px;overflow:hidden;touch-action:none}
+ canvas{max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain}
+ .toolbar{flex:none;display:flex;flex-wrap:nowrap;gap:3px;margin-top:5px}.toolbar button{min-width:0;flex:1;font-size:9px;padding:8px 2px;white-space:nowrap}
+ #status{flex:none;font-size:10px;line-height:1.3;margin:3px 0 0}#aiMini{flex:none;font-size:9px;line-height:1.2;min-height:11px}
+ .tools{flex:none;max-height:39dvh;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#1d1f23;border:1px solid #303238;border-radius:17px}
+ .sheetHandle{display:flex;justify-content:center;padding:4px 0 1px;flex:none}
+ #sheetToggle{display:block;width:100%;padding:2px 8px;background:transparent;font-size:10px;color:#b7b9c4}
+ .tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:0;padding:3px;flex:none}
+ .tabs button{font-size:9px;padding:8px 0;white-space:nowrap;border-radius:8px}
+ .sheetContent{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 7px 6px}
+ .group{border:0;border-radius:8px;padding:9px 5px;margin:0;background:transparent}
+ .group h2{font-size:10px}.group .row+.line{margin-top:7px}.group button,.group select,.group .upload{font-size:11px;padding:9px 6px}
+ body.sheet-closed .sheetContent{display:none}
+ footer{display:none}body.focus-view .workspace{display:flex}body.focus-view .stage{height:auto;flex:1}
+}
+@media(max-height:480px) and (max-width:950px) and (orientation:landscape){.stage{min-height:0}.tools{max-height:calc(100dvh - 70px)}.viewer canvas{max-height:65dvh}}
+
+/* Fit the available viewport; column flex children must stretch instead of
+   inheriting the desktop grid's align-items:start. */
+.workspace,.viewer,.tools,.stagebar,.stage,.toolbar,.tabs,.sheetContent{min-width:0}
+.uploadActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.uploadActions button{min-width:0;width:100%;white-space:normal;line-height:1.2;padding:11px 5px}
+.stagebar{justify-content:flex-end}.stagebar .spacer{flex:1}
+#empty{background:transparent;width:100%;border-radius:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#empty strong{font-size:15px;text-align:center}
+@media(max-width:740px){
+ html,body{width:100%;max-width:100%;margin:0}
+ main{width:100%;max-width:100%;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ .workspace{width:100%;align-items:stretch}
+ .viewer,.tools{width:100%;max-width:100%;align-self:stretch}
+ .stage,.stagebar,.toolbar,.tabs,.sheetContent,.uploadActions{width:100%;max-width:100%;align-self:stretch}
+ .viewer{flex:1 1 0;min-height:0}
+ .stage{flex:1 1 0;min-height:0}
+ .tools{flex:0 0 auto}
+ .uploadActions{flex:none;margin:0 0 5px;gap:5px}
+ .uploadActions button{font-size:11px;min-height:39px}
+ .stagebar button{min-width:37px;min-height:34px}
+ .tabs button{font-size:clamp(9px,2.7vw,12px);min-height:35px}
+ .toolbar button{min-height:32px;font-size:clamp(9px,2.6vw,11px)}
+ .stage canvas{max-width:100%;max-height:100%;width:auto;height:auto}
+ body.focus-view .uploadActions{display:none}
+}
+#fitOverlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#101216b8;padding:12px;backdrop-filter:blur(4px)}#fitOverlay[hidden]{display:none!important}.fitCard{width:min(100%,290px);background:#1d2028;border:1px solid #3a3e49;border-radius:18px;padding:18px;text-align:center;box-shadow:0 6px 35px #0005}.fitSpinner{width:32px;height:32px;border:3px solid #444955;border-top-color:#e4e9f5;border-radius:50%;margin:0 auto 12px;animation:fitSpin .85s linear infinite}@keyframes fitSpin{to{transform:rotate(360deg)}}.fitCard strong{font-size:16px}.fitCard p{font-size:12px;line-height:1.5;color:#b8bdca;overflow-wrap:anywhere}.fitCard button{width:100%;margin-top:5px}#fitBar{width:100%;accent-color:#c4e8ba;margin:5px 0}.fitSteps{display:flex;justify-content:space-between;font-size:10px;color:#b8bdca;margin-top:12px}.fitSteps span.done{color:#e0e7f5;font-weight:600} @media(prefers-reduced-motion:reduce){.fitSpinner{animation:none}}
+html,body{overscroll-behavior:none}
+.stage,.stage canvas{touch-action:none!important;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sheetContent{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#fitOverlay{backdrop-filter:none;touch-action:auto;overflow:auto}.fitCard{max-height:100%;overflow:auto}
+@media(max-width:740px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}main{width:100%;height:100dvh;max-height:100%;overflow:hidden}.workspace,.viewer,.stage{overflow:hidden;overscroll-behavior:none}.stage{touch-action:none!important}.stagebar,.uploadActions,.toolbar,.tools{flex-shrink:0}}
+
+:root{--bg:#101113;--panel:#1d1f23;--mint:#c4e8ba;--muted:#96999f;--border:#303238;color-scheme:dark}
+body{background:var(--bg);color:#f5f5f7}
+header h1{color:var(--mint);letter-spacing:-1.1px;font-size:27px;font-weight:800}
+header h1 em{color:var(--mint)}header small{color:var(--muted)}
+button,.upload,select{background:var(--panel);border:1px solid transparent}
+button.primary,.upload.primary,button[aria-pressed=true]{background:var(--mint);color:#101113}
+.stage,.tools,.group{border-color:var(--border);background:var(--panel)}
+.stage{background:#17191c}#empty strong{color:var(--mint)}#empty .plus{color:var(--mint);border-color:#414b41}
+#empty small,.muted,small,.line{color:var(--muted)}.fitCard{background:var(--panel);border-color:var(--border)}
+.fitSpinner{border-top-color:var(--mint)}.fitSteps span.done{color:var(--mint)}
+.fitModeBar{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:3px;border-radius:13px;background:var(--panel);margin:0 0 5px;flex:none}
+.fitModeBar button{padding:8px 5px;font-size:11px;border-radius:10px}
+#aiMini{color:var(--muted)}#aiMini[data-busy=true]{color:var(--mint)}
+#locale{font-size:10px;padding:5px 8px;margin-left:4px;color:var(--mint);border:1px solid var(--border)}
+#updateNotice{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:7px 10px;margin-bottom:6px;flex:none;font-size:11px}
+#updateNotice button{padding:7px 10px}#brushCursor{position:absolute;z-index:4;border:1.5px solid #c4e8ba;box-shadow:0 0 0 1px #1118;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:block}
+#qualityNote{color:var(--muted);font-size:10px}
+@media(max-width:740px){header h1{font-size:23px}.uploadActions button{font-size:11px}.fitModeBar button{padding:7px 4px}.fitModeBar{margin-bottom:4px}.stagebar button{min-height:32px}.stagebar{margin-bottom:4px}body.focus-view .fitModeBar{display:none}#pwaStatus{display:none}}
+#fitSteps{display:grid;gap:9px;text-align:left;margin:14px 0}.fitStep{display:flex;align-items:center;gap:9px;color:#96999f;font-size:12px}.fitStep:before{content:"○";width:17px;text-align:center}.fitStep[data-state=done]{color:#c4e8ba}.fitStep[data-state=done]:before{content:"✓"}.fitStep[data-state=active]{color:#f5f5f7}.fitStep[data-state=active]:before{content:"◌";animation:fitSpin .9s linear infinite}.fitStep[data-state=skip]:before{content:"—"}.fitStep[data-state=skip]{color:#96999f}#fitOverlay .fitCard{max-height:100%;overflow:auto}#fitToast{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:12;border:1px solid #414b41;background:#1d1f23;color:#c4e8ba;border-radius:12px;padding:9px 13px;font-size:12px;max-width:94%;text-align:center;pointer-events:none}#meshNote{font-size:10px}
+#brushCursor{border:1.5px solid #c4e8ba;box-shadow:0 0 0 1px #151719b0;min-width:2px;min-height:2px;z-index:5}
+#brushCursor:before,#brushCursor:after{content:"";position:absolute;left:50%;top:50%;background:#c4e8ba;box-shadow:0 0 1px #101113;transform:translate(-50%,-50%)}
+#brushCursor:before{width:10px;height:1px}#brushCursor:after{width:1px;height:10px}
+#brushGuide{position:absolute;width:0;border-left:1px dashed #c4e8ba;z-index:4;pointer-events:none;opacity:.8}
+.brushSettings{padding-bottom:12px;border-bottom:1px solid #303238;margin-bottom:12px}.brushSettings .row{margin-top:7px}.brushSettings button{min-height:40px}.brushSettings .muted{margin:5px 0 0}
+.panelHead{display:none}
+@media(min-width:741px){
+ html,body{width:100%;height:100%;overflow:hidden}main{width:100%;max-width:none;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ header{flex:none;margin-bottom:10px}header h1{font-size:29px}
+ .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,30vw,350px);align-items:stretch;flex:1;min-height:0;gap:12px;overflow:hidden}
+ .viewer{position:relative;top:auto;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ .stage{flex:1 1 0;min-height:0;width:100%;touch-action:none}
+ .stage canvas{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+ .uploadActions,.fitModeBar,.stagebar,.toolbar,#status,#aiMini{flex:none}
+ .uploadActions button{min-height:46px;font-size:13px}.fitModeBar button{min-height:40px;font-size:12px}
+ .stagebar button{min-width:44px;min-height:40px}.toolbar button{min-height:46px;font-size:12px}
+ .toolbar{flex-wrap:nowrap;gap:5px}.toolbar button{min-width:0}
+ .tools{display:flex;flex-direction:column;max-height:none;min-height:0;overflow:hidden;padding:10px;border:1px solid #303238;border-radius:18px;background:#1d1f23}
+ .panelHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;margin:0 0 10px;padding:2px 3px;font-size:11px;color:#96999f}
+ #panelSave{background:#c4e8ba;color:#101113;padding:9px 12px;min-height:36px}
+ .tabs{flex:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 8px}.tabs button{min-height:42px;font-size:12px}
+ .sheetContent{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 3px 4px 0}
+ .group{background:#17191c;padding:13px;margin:0 0 8px;border-radius:14px}
+ .group input[type=range]{height:36px}.group button,.group select,.group .upload{min-height:42px}
+ #status,#aiMini{font-size:11px;min-height:15px}footer{display:none}
+ body.focus-view .workspace{display:flex;flex-direction:column}body.focus-view .viewer{flex:1}body.focus-view .stage{flex:1;height:auto}body.focus-view .uploadActions,body.focus-view .fitModeBar{display:none}
+}
+@media(min-width:741px) and (max-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 262px;gap:8px}.tools{padding:7px}.toolbar button{font-size:10px}.uploadActions button{font-size:11px}.group{padding:10px}}
+@media(max-width:740px){.group input[type=range]{height:32px}.brushSettings .row button{min-height:38px}.toolbar button{min-height:40px}.stagebar button{min-height:38px}}
+/* Compact landscape phones: canvas plus a small scrolling panel, without reducing mesh on rotation. */
+@media(min-width:741px) and (max-height:520px){
+ body.phone-device main{padding:5px 8px}body.phone-device header{margin-bottom:4px}body.phone-device header h1{font-size:19px}body.phone-device header small{font-size:9px}
+ body.phone-device .workspace{grid-template-columns:minmax(0,1fr) 235px;gap:6px}
+ body.phone-device .uploadActions,body.phone-device .fitModeBar,body.phone-device .stagebar{margin-bottom:3px;gap:3px}
+ body.phone-device .uploadActions button,body.phone-device .fitModeBar button,body.phone-device .stagebar button{min-height:28px;padding:4px;font-size:10px}
+ body.phone-device .toolbar button{min-height:30px;padding:3px;font-size:9px}body.phone-device #status,body.phone-device #aiMini{font-size:9px;min-height:11px;margin:2px 0}
+ body.phone-device .panelHead{display:none}body.phone-device .tabs button{min-height:30px;padding:4px;font-size:10px}body.phone-device .tools{padding:5px}
+ body.phone-device.focus-view .workspace{display:flex}
+}
+@media(prefers-reduced-motion:reduce){.fitStep[data-state=active]:before{animation:none}}
+
+/* Canvas-first phone layout; full side panel stays on tablets. */
+#projectToggle{white-space:nowrap;flex:none}#sheetExpand{display:none}
+.brushQuick{display:grid;grid-template-columns:1fr;gap:6px}.brushQuick>div{min-width:0}
+#brushAdvanced{margin:8px 0 10px;border:1px solid #303238;border-radius:10px;padding:8px}
+#brushAdvanced summary{cursor:pointer;color:#c4e8ba;font-size:12px;line-height:1.35}
+#brushAdvanced .brushSettings{margin:8px 0 0;padding:0;border:0}
+@media(max-width:740px){
+ main{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom));gap:0}
+ header{margin:0 0 4px}header h1{font-size:21px}header>div:first-child>small{display:none}
+ .workspace{gap:3px}.viewer{gap:0}
+ body.project-ready:not(.project-open) .uploadActions,body.project-ready:not(.project-open) .fitModeBar{display:none}
+ .uploadActions button{min-height:35px;padding:6px 4px;font-size:10px}
+ .fitModeBar{margin:0 0 3px}.fitModeBar button{min-height:31px;padding:5px 3px}
+ .stagebar{gap:4px;margin:0 0 4px}.stagebar button{min-width:34px;min-height:34px;padding:6px;font-size:11px}
+ #projectToggle{font-size:10px;padding:5px 8px;background:#26282d}
+ .toolbar{margin-top:4px;gap:3px}.toolbar button{min-height:36px;font-size:10px;padding:5px 2px}
+ #status{font-size:10px;margin:3px 1px 0;line-height:1.2}
+ #aiMini{font-size:10px;line-height:1.2;min-height:12px}
+ .tools{max-height:min(24dvh,165px);border-radius:13px;flex:0 0 auto}
+ body.sheet-expanded:not(.sheet-closed) .tools{max-height:min(43dvh,350px)}
+ body.sheet-closed .tools{max-height:none}
+ .sheetHandle{align-items:center;justify-content:space-between;gap:4px;padding:2px 5px 0}
+ #sheetToggle{min-height:25px;text-align:left;font-size:10px;flex:1;padding:4px 5px}
+ #sheetExpand:not([hidden]){display:block;flex:none;padding:4px 8px;font-size:10px;min-height:25px;background:#26282d;color:#c4e8ba}
+ .tabs{padding:2px 3px;gap:2px}.tabs button{min-height:31px;font-size:10px;padding:5px 0}
+ .sheetContent{padding:1px 7px 4px;scrollbar-width:thin}
+ .group{padding:6px 2px}.group h2{margin-bottom:4px;font-size:10px}
+ .group .line{margin-top:4px;font-size:10px}.group .row+.line{margin-top:5px}.group input[type=range]{height:28px}
+ .group button,.group select,.group .upload{min-height:31px;padding:6px 4px;font-size:10px}
+ .brushQuick{grid-template-columns:1fr 1fr;gap:10px}.maskGroup>h2{display:none}
+ #brushAdvanced{margin:3px 0 6px;padding:5px 7px}#brushAdvanced summary{font-size:10px}
+ .brushSettings .row button{min-height:31px}
+ body.focus-view #projectToggle{display:none}
+ /* Expanded save view is optional; the main image remains in the upper stage. */
+ #preview img{max-height:18dvh}
+}
+@media(max-width:740px) and (max-height:550px){
+ .tools{max-height:min(27dvh,135px)}body.sheet-expanded:not(.sheet-closed) .tools{max-height:44dvh}
+ .toolbar button{min-height:31px}.stagebar button{min-height:30px}.tabs button{min-height:28px}
+}
+</style></head><body><main><header><div><h1>mock lab<em>.</em></h1><small>PHOTO LAB · SURFACE EDITOR</small></div><div style="text-align:right"><small>V10 · STUDIO BETA</small><button id="locale" aria-label="Language">EN</button><br><small id="pwaStatus">Çevrimdışı hazırlık…</small></div></header><div id="updateNotice" hidden><span id="updateText">Yeni sürüm hazır.</span><button class="primary" id="applyUpdate">Güncelle</button></div>
+<div class="workspace"><div class="viewer"><div class="uploadActions"><button id="photoOpen" class="primary">Dövmenin yerleşeceği alanı seç</button><button id="tattooOpen">Dövme tasarımını seç</button></div><div class="fitModeBar"><button data-fit="smart" aria-pressed="true">Akıllı yerleşim</button><button data-fit="fast" aria-pressed="false">Hızlı yerleşim</button></div><div class="stagebar"><button id="projectToggle" aria-expanded="false" hidden>Görseller <span aria-hidden="true">⌄</span></button><span class="spacer"></span><button id="undo" aria-label="Geri al">↶</button><button id="redo" aria-label="İleri al">↷</button><button id="sceneZoom" aria-pressed="false" aria-label="Önizleme yakınlaştırma">Zoom</button><button id="focusView" aria-pressed="false" aria-label="Büyük önizleme">⛶</button></div><div class="stage" id="stage"><button id="empty" type="button"><span class="plus">＋</span><strong>Dövmenin yerleşeceği alanı seç</strong><small>Fotoğraf yüklemek için dokun</small></button><canvas id="view" hidden></canvas><span id="brushGuide" hidden></span><span id="brushCursor" hidden></span><div id="fitToast" role="status" hidden></div><span id="zoomHint" hidden>İki parmakla yakınlaştır · sürükle</span><div id="fitOverlay" hidden role="status" aria-live="polite"><div class="fitCard"><div class="fitSpinner"></div><strong id="fitTitle">Yerleşim hazırlanıyor</strong><p id="fitStage">Fotoğraf analiz ediliyor…</p><progress id="fitBar" hidden></progress><div class="fitSteps" id="fitSteps"><div id="fitMaskStep" class="fitStep"><span></span></div><div id="fitDepthStep" class="fitStep"><span></span></div><div id="fitRenderStep" class="fitStep"><span></span></div></div><button id="fitContinue">Düzenlemeye geç</button><button id="fitCancel">Analizi durdur</button><small>İlk kullanımda model indirme süresi değişebilir.</small></div></div></div><div class="toolbar"><button data-mode="place" aria-pressed="true">YERLEŞTİR</button><button data-mode="mesh" aria-pressed="false">MESH</button><button data-mode="distort" aria-pressed="false">BOZ</button><button data-mode="erase" aria-pressed="false">SİL</button><button data-mode="restore" aria-pressed="false">GERİ GETİR</button></div><div id="status" role="status">Fotoğraf ve dövme yükle.</div><small id="aiMini" aria-live="polite">Smart Fit hazır.</small></div>
+<div class="tools"><div class="panelHead"><span id="deviceLabel"></span><button id="panelSave" aria-label="Kaydet">↗ <span>Kaydet</span></button></div><div class="sheetHandle"><button id="sheetToggle" aria-expanded="false">⌃ Araçları aç</button><button id="sheetExpand" aria-expanded="false" hidden>Genişlet</button></div><nav class="tabs"><button data-tab="place" aria-pressed="true">Yerleşim</button><button data-tab="fit">Uyum</button><button data-tab="mask">Maske</button><button data-tab="look">Görünüm</button><button data-tab="mesh">Mesh</button><button data-tab="save">Kaydet</button></nav><div class="sheetContent"><section class="group" id="autoPanel" data-panel="fit" hidden><h2>SMART FIT</h2><div class="row"><button class="primary" id="autoFit">OTOMATİK UYDUR</button><button id="cancelAI" disabled>İPTAL</button></div><p class="aiStatus" id="aiStatus" role="status">Hızlı modda beklemeden düzenle. Akıllı modda cilt ve derinlik analizi yapılır.</p><progress id="aiProgress" hidden></progress><div class="checks"><label><input id="autoMask" type="checkbox" checked> Cilt maskesi</label><label><input id="autoCurve" type="checkbox" checked> Derinlik kavisi</label></div><div class="line"><span>KAVİS GÜCÜ</span><b id="autoPowv">80%</b></div><input id="autoPow" type="range" min="0" max="100" value="80"></section><section class="group" data-panel="place"><h2>01 · GÖRSELLER</h2><div class="row"><label class="upload primary">Alanı seç<input type="file" id="photo" accept="image/*"></label><label class="upload">Tasarımı seç<input type="file" id="tattoo" accept="image/*"></label></div><div class="checks" style="margin-top:8px"><label><input id="visible" type="checkbox" checked> Dövme görünür</label></div><div class="line"><span>BOYUT</span><b id="sizev"></b></div><input id="size" type="range" min="5" max="300" value="100"><div class="line"><span>DÖNDÜR</span><b id="rotv"></b></div><input id="rot" type="range" min="-180" max="180" value="0"><div class="row"><button id="resetPlace">KONUMU SIFIRLA</button></div></section>
+<section class="group" data-panel="fit mesh" hidden><h2>02 · YÜZEYE UYARLA</h2><select id="preset"><option value="flat">Düz / serbest</option><option value="arm">Kol / bacak</option><option value="back">Sırt / göğüs</option><option value="shoulder">Omuz</option><option value="custom">Özel ayar</option></select><div class="line"><span>YATAY KAVİS</span><b id="cxv"></b></div><input id="cx" type="range" min="0" max="100" value="0"><div class="line"><span>DİKEY KAVİS</span><b id="cyv"></b></div><input id="cy" type="range" min="0" max="100" value="0"><div class="line"><span>PERSPEKTİF</span><b id="perspv"></b></div><input id="persp" type="range" min="-65" max="65" value="0"><div class="line"><span>MESH NOKTASI</span><b id="densityv">289</b></div><select id="density"><option value="16" selected>17 × 17 · 289 nokta</option><option value="20">21 × 21 · 441 nokta · Pro</option><option value="24">25 × 25 · 625 nokta · Ultra</option></select><p class="muted" id="meshNote">Hareket sırasında hafif önizleme, işlem sonunda tam mesh. Yüksek yoğunluk daha fazla işlem gücü gerektirir.</p><div class="row" style="margin-top:8px"><button id="meshReset">MESH SIFIRLA</button><button id="meshUndo">GERİ AL</button></div><p class="muted">Mesh yoğunluğunu seç. Boz aracında dört köşe veya dört kenarı çekerek tüm tasarımı esnet. İki parmakla dokunmak son işlemi geri alır.</p></section>
+<section class="group maskGroup" data-panel="mask" hidden><h2>03 · CİLT MASKESİ</h2><div class="brushQuick"><div><div class="line"><span>FIRÇA BOYUTU</span><b id="brushv"></b></div><input id="brush" type="range" min="0.25" max="25" step="0.25" value="6"></div><div><div class="line"><span>YUMUŞAKLIK</span><b id="softv"></b></div><input id="soft" type="range" min="0" max="100" value="55"></div></div><details id="brushAdvanced"><summary>Silgi imleci ve uzaklık</summary><div class="brushSettings"><div class="line"><span>SİLGİ İMLECİ</span></div><div class="row"><button id="brushDirect" aria-pressed="false">Normal</button><button id="brushOffset" aria-pressed="true">Ofsetli</button></div><div id="offsetControls"><div class="line"><span>İMLEÇ UZAKLIĞI</span><b id="offsetv">60 px</b></div><input id="offsetDistance" type="range" min="20" max="100" step="5" value="60"><p class="muted">Parmakla ofsetli, Pencil veya fareyle doğrudan. Alt kenarda ofset yönü tersine döner.</p></div></div></details><div class="row"><button id="maskUndo">GERİ AL</button><button id="maskReset">MASKEYİ SIFIRLA</button></div><p class="muted">Sil / Geri Getir modunda fotoğraf üzerindeki cilt sınırlarını düzenle. Orijinal dövme değişmez.</p></section>
+<section class="group" data-panel="look" hidden><h2>04 · CİLDE YEDİR</h2><div class="row"><button id="fresh" aria-pressed="true">FRESH</button><button id="healed" aria-pressed="false">HEALED</button></div><div class="lightingModes"><button data-light="shadow" aria-pressed="false">Gölge</button><button data-light="highlight" aria-pressed="false">Parlaklık</button><button data-light="both" aria-pressed="true">İkisi</button></div><div class="line"><span>CİLT GÖLGESİ</span><b id="shadowv">25%</b></div><input id="shadow" type="range" min="0" max="100" value="25"><div class="line"><span>CİLT PARLAKLIĞI</span><b id="highlightv">20%</b></div><input id="highlight" type="range" min="0" max="100" value="20"><div class="line"><span>CİLT DOKUSU</span><b id="grainv">15%</b></div><input id="grain" type="range" min="0" max="100" value="15"><p class="muted">Fotoğraftan ayrı gölge ve parlaklık haritaları çıkarılır; seçilen katmanlar yalnızca pigment üzerine uygulanır. Healed, iyileşmiş görünüm simülasyonudur; gerçek iyileşme sonucu değildir.</p><select id="blend"><option value="multiply">Çoğalt · Multiply</option><option value="source-over">Normal</option><option value="soft-light">Soft light</option></select><div class="line"><span>YOĞUNLUK</span><b id="opacityv"></b></div><input id="opacity" type="range" min="0" max="100" value="85"><div class="line"><span>HAFİF YUMUŞATMA</span><b id="blurv"></b></div><input id="blur" type="range" min="0" max="30" value="0"><p class="muted">Multiply, beyaz alanları doğal şekilde etkisizleştirir; cildin mevcut ışığı ve dokusu korunur. Tasarım siyah-beyaza çevrilmez.</p></section>
+<section class="group" data-panel="save" hidden><h2>05 · DIŞA AKTAR</h2><div class="line"><span>ÇIKTI KALİTESİ</span></div><select id="outputQuality"><option value="3000">Yüksek · 3000 px</option><option value="4000">Ultra · 4000 px</option><option value="0">Orijinal boyut (büyük dosya)</option></select><p id="qualityNote">Orijinali aşmaz; cihaz belleğini korumak için en fazla 16 MP.</p><div class="row"><button class="primary" id="export">PNG ÖNİZLE</button><button id="exportJpg">JPG ÖNİZLE</button></div><div id="preview" hidden><b>Kaydedilmemiş önizleme</b><img id="out" alt="Mockup önizleme"><div class="row"><button id="save" class="primary">KAYDET</button><button id="discard">SİL</button></div></div></section></div></div></div><footer><small>V10 · MediaPipe cilt segmentasyonu ve Depth Anything V2 Small. Modeller indirilir, fotoğraflar cihazda işlenir. Göreceli derinlikten yaklaşık yüzey uyarlaması; gerçek anatomik mesh değildir. Ücretli API yok.</small></footer></main>
+<script>
+'use strict';
+let lang='tr';try{lang=localStorage.getItem('mocklab-language')==='en'?'en':'tr'}catch{};const translations=new Map([["Dövmenin yerleşeceği alanı seç","Choose placement photo"],["Dövme tasarımını seç","Choose tattoo design"],["Yerleşim fotoğrafını değiştir","Change placement photo"],["Dövme tasarımını değiştir","Change tattoo design"],["Fotoğraf yüklemek için dokun","Tap to choose a photo"],["Hızlı yerleşim","Quick fit"],["Akıllı yerleşim","Smart fit"],["Yerleşim hazırlanıyor","Preparing placement"],["Yüzey analiz ediliyor","Analyzing surface"],["Fotoğraf analiz ediliyor…","Analyzing photo…"],["Cilt maskesi","Skin mask"],["Yüzey kavisi","Surface curve"],["Düzenlemeye geç","Continue editing"],["Analizi durdur","Stop analysis"],["İlk kullanımda model indirme süresi değişebilir.","First model download may take longer."],["YERLEŞTİR","PLACE"],["BOZ","WARP"],["SİL","ERASE"],["GERİ GETİR","RESTORE"],["Yerleşim","Place"],["Uyum","Fit"],["Maske","Mask"],["Görünüm","Look"],["Kaydet","Save"],["⌃ Araçları aç","⌃ Open tools"],["⌄ Araçları küçült","⌄ Collapse tools"],["OTOMATİK UYDUR","SMART FIT"],["İPTAL","CANCEL"],["Hızlı modda beklemeden düzenle. Akıllı modda cilt ve derinlik analizi yapılır.","Quick mode is instant; smart mode analyzes skin and depth."],["Derinlik kavisi","Depth curve"],["KAVİS GÜCÜ","CURVE STRENGTH"],["01 · GÖRSELLER","01 · IMAGES"],["Alanı seç","Choose photo"],["Tasarımı seç","Choose design"],["Dövme görünür","Show tattoo"],["BOYUT","SIZE"],["DÖNDÜR","ROTATE"],["KONUMU SIFIRLA","RESET PLACEMENT"],["02 · YÜZEYE UYARLA","02 · SURFACE FIT"],["Düz / serbest","Flat / free"],["Kol / bacak","Arm / leg"],["Sırt / göğüs","Back / chest"],["Omuz","Shoulder"],["Özel ayar","Custom"],["YATAY KAVİS","HORIZONTAL CURVE"],["DİKEY KAVİS","VERTICAL CURVE"],["PERSPEKTİF","PERSPECTIVE"],["MESH NOKTASI","MESH POINTS"],["MESH SIFIRLA","RESET MESH"],["GERİ AL","UNDO"],["Mesh yoğunluğunu seç. Boz aracında dört köşe veya dört kenarı çekerek tüm tasarımı esnet. İki parmakla dokunmak son işlemi geri alır.","Choose mesh density. Warp with corner or edge handles. Two-finger tap undoes."],["03 · CİLT MASKESİ","03 · SKIN MASK"],["FIRÇA BOYUTU","BRUSH SIZE"],["YUMUŞAKLIK","SOFTNESS"],["MASKEYİ SIFIRLA","RESET MASK"],["Sil / Geri Getir modunda fotoğraf üzerindeki cilt sınırlarını düzenle. Orijinal dövme değişmez.","Erase or restore along skin edges. The original design stays unchanged."],["04 · CİLDE YEDİR","04 · SKIN BLEND"],["Gölge","Shadow"],["Parlaklık","Highlight"],["İkisi","Both"],["CİLT GÖLGESİ","SKIN SHADOW"],["CİLT PARLAKLIĞI","SKIN HIGHLIGHT"],["CİLT DOKUSU","SKIN TEXTURE"],["Fotoğraftan ayrı gölge ve parlaklık haritaları çıkarılır; seçilen katmanlar yalnızca pigment üzerine uygulanır. Healed, iyileşmiş görünüm simülasyonudur; gerçek iyileşme sonucu değildir.","Light and shadow are sampled from the photo and applied to pigment. Healed is a simulation, not a healing prediction."],["Çoğalt · Multiply","Multiply"],["YOĞUNLUK","OPACITY"],["HAFİF YUMUŞATMA","SOFTEN"],["Multiply, beyaz alanları doğal şekilde etkisizleştirir; cildin mevcut ışığı ve dokusu korunur. Tasarım siyah-beyaza çevrilmez.","Multiply preserves the skin lighting and texture; white areas are neutral. Design colors are preserved."],["05 · DIŞA AKTAR","05 · EXPORT"],["ÇIKTI KALİTESİ","OUTPUT QUALITY"],["Yüksek · 3000 px","High · 3000 px"],["Ultra · 4000 px","Ultra · 4000 px"],["Orijinal boyut (büyük dosya)","Original size (large file)"],["Orijinali aşmaz; cihaz belleğini korumak için en fazla 16 MP.","No upscaling; limited to 16 MP to protect device memory."],["PNG ÖNİZLE","PNG PREVIEW"],["JPG ÖNİZLE","JPG PREVIEW"],["Kaydedilmemiş önizleme","Unsaved preview"],["KAYDET","SAVE"],["Fotoğraf ve dövme yükle.","Choose a photo and tattoo."],["Hızlı yerleşim hazır. Manuel düzenleme aktif.","Quick fit ready. Manual editing active."],["Hızlı yerleşim hazır.","Quick fit ready."],["Fotoğraf hazır. Dövme tasarımını seç.","Photo ready. Choose a tattoo."],["Fotoğraf hazır. Yerleştir ve ince ayar yap.","Photo ready. Place and refine."],["Tasarım hazır. Yerleştir ve ince ayar yap.","Design ready. Place and refine."],["Tasarım hazır. Model fotoğrafını yükle.","Design ready. Choose a photo."],["Fotoğraf analizi hazır.","Photo analysis ready."],["Akıllı mod: önce fotoğraf seç.","Smart fit: choose a photo first."],["Dövme tasarımı hazırlanıyor…","Preparing tattoo design…"],["Fotoğraf hazırlanıyor…","Preparing photo…"],["Dövme katmanı yüzeye yerleştiriliyor…","Placing tattoo layer…"],["Model fotoğrafı hazırlanıyor…","Preparing placement photo…"],["Cilt maskesi hesaplanıyor…","Calculating skin mask…"],["Cilt maskesi modeli hazırlanıyor…","Preparing skin mask model…"],["Yüzey kavisi hesaplanıyor…","Calculating surface curve…"],["Cilt maskesi hazır. Yüzey kavisi hesaplanıyor…","Skin mask ready. Calculating surface curve…"],["Yeni sürüm hazır.","Update available."],["Güncelle","Update"],["Geri al","Undo"],["İleri al","Redo"],["Önizleme yakınlaştırma","Zoom preview"],["Büyük önizleme","Full preview"],["İki parmakla yakınlaştır · sürükle","Pinch to zoom · drag"],["Dövmeye dokun ve taşı. İki parmakla büyüt / döndür.","Drag the tattoo. Pinch to resize / rotate."],["Kontrol noktalarını çekerek tasarımı yüzeye uydur.","Drag control points to fit the surface."],["Köşe veya kenar tutamacını çekerek tasarımı esnet.","Drag corner or edge handles to warp."],["Fırçayla cilt dışına taşan dövmeyi gizle.","Brush to hide ink outside the skin."],["Gizlenen dövmeyi fırçayla geri getir.","Brush to restore hidden ink."],["Yüksek kaliteli önizleme oluşturuluyor…","Rendering high-quality preview…"],["Çevrimdışı temel araçlar hazır","Basic offline tools ready"],["Çevrimdışı hazırlık…","Preparing offline tools…"],["Tarayıcı modu","Browser mode"],["Son işlem geri alındı.","Last edit undone."],["İşlem geri getirildi.","Edit restored."],["Analiz iptal edildi. Manuel araçlar kullanılabilir.","Analysis stopped. Manual tools available."]]);function tr(s){return lang==='en'?(translations.get(s)||s):s}
+for(const [k,v] of [["Cilt sınırları","Skin boundaries"],["Derinlik ve yüzey kavisi","Depth and surface curve"],["Mesh ve ışık birleştirme","Mesh and light compositing"],["Mesh ve ışık birleştiriliyor…","Compositing mesh and lighting…"],["İşleniyor","Processing"],["Hazır","Ready"],["Kullanılamadı","Unavailable"],["Akıllı yerleşim hazır.","Smart fit ready."],["Analiz kısmen tamamlandı.","Analysis partially complete."],["Otomatik analiz kullanılamadı.","Automatic analysis unavailable."],["Mesh değiştirilemedi; mevcut şekil korundu.","Mesh change rejected; current shape preserved."],["21 × 21 · 441 nokta · Pro","21 × 21 · 441 points · Pro"],["25 × 25 · 625 nokta · Ultra","25 × 25 · 625 points · Ultra"],["Hareket sırasında hafif önizleme, işlem sonunda tam mesh. Yüksek yoğunluk daha fazla işlem gücü gerektirir.","Lightweight preview during movement; full mesh afterward. Higher density needs more processing."]])translations.set(k,v);
+for(const [k,v] of [["SİLGİ İMLECİ","BRUSH CURSOR"],["Normal","Direct"],["Ofsetli","Offset"],["İMLEÇ UZAKLIĞI","CURSOR OFFSET"],["Parmakla ofsetli, Pencil veya fareyle doğrudan. Alt kenarda ofset yönü tersine döner.","Offset for touch; direct for Pencil or mouse. Offset reverses near the bottom edge."],["TABLET · ÇALIŞMA ALANI","TABLET · WORKSPACE"],["MASAÜSTÜ · ÇALIŞMA ALANI","DESKTOP · WORKSPACE"],["MOBİL · ÇALIŞMA ALANI","MOBILE · WORKSPACE"]])translations.set(k,v);
+for(const [k,v] of [["Görseller","Images"],["Görselleri gizle","Hide images"],["Genişlet","Expand"],["Daralt","Compact"],["Silgi imleci ve uzaklık","Brush cursor and offset"],["Akıllı yerleşim hazırlanıyor…","Preparing smart fit…"]])translations.set(k,v);
+const $=id=>document.getElementById(id),c=$('view'),g=c.getContext('2d'),layer=document.createElement('canvas'),mask=document.createElement('canvas'),mg=mask.getContext('2d');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function deviceClass(shortSide,touchPoints,ua,viewport){if(/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&touchPoints>1&&shortSide>=600))return 'tablet';if(touchPoints>0)return shortSide>=600?'tablet':'phone';return viewport>=741?'desktop':'phone'}
+const device=deviceClass(Math.min(screen.width||innerWidth,screen.height||innerHeight),navigator.maxTouchPoints||0,navigator.userAgent||'',innerWidth);
+document.body.classList.add(device+'-device');
+const defaultMesh=device==='phone'?16:24;
+let offsetEnabled=true,offsetDistance=60;
+try{offsetEnabled=localStorage.getItem('mocklab-offset')!=='off';const v=Number(localStorage.getItem('mocklab-offset-distance'));if(v>=20&&v<=100)offsetDistance=v}catch{}
+$('offsetDistance').value=String(offsetDistance);
+let N=defaultMesh,healed=false,fitMode='smart',lightMode='both',grainMap=null,highlightMap=null,shadowMap=null,inkTexture=null,healedTexture=null,healedInk=null,previewTexture=null,previewHealed=null,previewInk=null,previewHealedInk=null;const inkLayer=document.createElement('canvas'),shadowLayer=document.createElement('canvas'),blurLayer=document.createElement('canvas');
+const warpColor=document.createElement('canvas'),warpInk=document.createElement('canvas');let photo=null,photoPreview=null,texture=null,prepBusy=false,prepLabel='',previewCache=null,editZoom=null,place={x:.5,y:.5,w:.5,r:0},mode='place',nodes=baseNodes(),meshHistory=[],strokes=[],stroke=null,drag=null,pts=new Map(),pinch=null,shotURL=null,shotExt='png',serial=0,queued=false;
+
+let autoPaused=false,aiMask=null,depth=null,maskDone=false,depthDone=false,fitDismissed=false,aiBusy=false,aiSerial=0,aiWorker=null,aiWatch=0,segmenter=null,segLoading=null,autoTimer=0,history=[],future=[],gesture=null,touches=new Map();
+const controlIds=['cx','cy','persp','preset','blend','opacity','blur','visible','autoMask','autoCurve','autoPow','shadow','highlight','grain'];
+function snapshot(){return {N,healed,lightMode,place:{...place},nodes:nodes.map(n=>({...n})),strokes:strokes.slice(),controls:Object.fromEntries(controlIds.map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]))}}
+function restoreState(s){N=s.N;healed=s.healed;lightMode=s.lightMode||'both';place={...s.place};nodes=s.nodes.map(n=>({...n}));strokes=s.strokes.slice();for(const [id,v] of Object.entries(s.controls)){if($(id).type==='checkbox')$(id).checked=v;else $(id).value=v}rebuildMask();sync();schedule()}
+function commit(before){if(!before||JSON.stringify(before)===JSON.stringify(snapshot()))return;history.push(before);if(history.length>40)history.shift();future=[];sync()}
+function undo(){if(!history.length)return;future.push(snapshot());restoreState(history.pop());message('Son işlem geri alındı.')}
+function redo(){if(!future.length)return;history.push(snapshot());restoreState(future.pop());message('İşlem geri getirildi.')}
+function showTab(t){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=!p.dataset.panel.split(' ').includes(t))}
+function sampleDepth(m,x,y){const X=clamp(x,0,1)*(m.w-1),Y=clamp(y,0,1)*(m.h-1),a=Math.floor(X),b=Math.floor(Y),i=Math.min(m.w-1,a+1),j=Math.min(m.h-1,b+1),u=X-a,v=Y-b;return m.d[b*m.w+a]*(1-u)*(1-v)+m.d[b*m.w+i]*u*(1-v)+m.d[j*m.w+a]*(1-u)*v+m.d[j*m.w+i]*u*v}
+function surfaceOffset(q,p,W,H,m,power,steps=12,iterations=10){
+ if(!m||power<=0)return q;
+ const ca=Math.cos(p.r),sa=Math.sin(p.r),x=q.x*p.w,y=q.y*p.h,dx=ca*x-sa*y,dy=sa*x+ca*y,len=Math.hypot(dx,dy);if(len<.001)return q;
+ const gain=Math.min(W,H)*.9*power;
+ function length(t){let total=0,last=sampleDepth(m,p.x/W,p.y/H);for(let i=1;i<=steps;i++){const k=t*i/steps,z=sampleDepth(m,(p.x+dx*k)/W,(p.y+dy*k)/H),step=len*t/steps;total+=Math.hypot(step,Math.min(step*2.4,Math.abs(z-last)*gain));last=z}return total}
+ let lo=0,hi=1;for(let i=0;i<iterations;i++){const k=(lo+hi)/2;if(length(k)<len)lo=k;else hi=k}return {x:q.x*hi,y:q.y*hi}
+}
+function normalizedMap(d,w,h){const vals=Array.from(d).filter(Number.isFinite).sort((a,b)=>a-b),lo=vals[Math.floor(vals.length*.02)],hi=vals[Math.floor(vals.length*.98)];if(!Number.isFinite(lo)||hi-lo<1e-7)throw Error('Derinlik haritası yetersiz.');const a=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const q=d[clamp(y+j,0,h-1)*w+clamp(x+i,0,w-1)];if(Number.isFinite(q)){v+=clamp((q-lo)/(hi-lo),0,1);n++}}a[y*w+x]=n?v/n:0}return {d:a,w,h}}
+let fitPhase='idle',fitToastTimer=0,fitFinalizing=false;let lastAI='Akıllı mod: önce fotoğraf seç.',lastStatus='Fotoğraf ve dövme yükle.';function aiText(s){lastAI=s;s=tr(s);$('aiStatus').textContent=s;$('aiMini').textContent=s;$('aiMini').title=s;$('fitStage').textContent=s}
+
+function fitStep(id,label,state){const e=$(id);e.dataset.state=state;e.textContent=tr(label)+(state==='active'?' · '+tr('İşleniyor'):state==='done'?' · '+tr('Hazır'):state==='skip'?' · '+tr('Kullanılamadı'):'')}
+function fitUI(){
+ const waiting=aiBusy&&fitMode==='smart'&&!fitDismissed;
+ $('fitOverlay').hidden=!(prepBusy||waiting);
+ $('aiMini').dataset.busy=String(aiBusy);
+ $('fitTitle').textContent=tr(prepBusy?'Yerleşim hazırlanıyor':'Akıllı yerleşim');
+ $('fitStage').textContent=prepBusy?tr(prepLabel):$('aiStatus').textContent;
+ $('fitContinue').hidden=prepBusy;$('fitCancel').hidden=prepBusy;
+ $('fitSteps').hidden=prepBusy&&fitMode!=='smart';
+ $('fitBar').hidden=prepBusy||!aiBusy||fitPhase==='render';
+ if(!prepBusy&&aiBusy){if($('aiProgress').hasAttribute('value'))$('fitBar').value=$('aiProgress').value;else $('fitBar').removeAttribute('value')}
+ fitStep('fitMaskStep','Cilt sınırları',fitPhase==='mask'?'active':maskDone?(aiMask?'done':'skip'):'pending');
+ fitStep('fitDepthStep','Derinlik ve yüzey kavisi',fitPhase==='depth'?'active':depthDone?(depth?'done':'skip'):'pending');
+ fitStep('fitRenderStep','Mesh ve ışık birleştirme',fitPhase==='render'?'active':'pending');
+}
+function showFitToast(s){clearTimeout(fitToastTimer);$('fitToast').textContent=tr(s);$('fitToast').hidden=false;fitToastTimer=setTimeout(()=>$('fitToast').hidden=true,3200)}
+function aiEnd(s,keepWorker=false){clearTimeout(aiWatch);if(aiWorker&&!keepWorker){aiWorker.terminate();aiWorker=null}aiBusy=false;fitPhase='idle';fitFinalizing=false;$('aiProgress').hidden=true;$('fitBar').hidden=true;aiText(s);fitUI();sync();schedule()}
+async function finishFit(id,s,keepWorker=false){
+ if(id!==aiSerial||fitFinalizing)return;
+ fitFinalizing=true;fitPhase='render';aiProgress(id,'Mesh ve ışık birleştiriliyor…');fitUI();
+ await nextPaint();await idleForAnalysis(id);if(id!==aiSerial)return;
+ try{if(photo&&texture){previewCache=null;render()}}catch(e){aiEnd(s+' '+String(e.message||e),keepWorker);showFitToast('Analiz kısmen tamamlandı.');return}
+ if(id!==aiSerial)return;
+ aiEnd(s,keepWorker);showFitToast(aiMask&&depth?'Akıllı yerleşim hazır.':aiMask||depth?'Analiz kısmen tamamlandı.':'Otomatik analiz kullanılamadı.');
+}
+
+function cancelAI(s='Analiz iptal edildi. Manuel araçlar kullanılabilir.'){aiSerial++;clearTimeout(autoTimer);aiEnd(s)}
+function aiProgress(id,s,p){if(id!==aiSerial)return;aiText(s);for(const el of [$('aiProgress'),$('fitBar')]){el.hidden=false;if(Number.isFinite(p)){el.max=100;el.value=clamp(p,0,100)}else el.removeAttribute('value')}fitUI()}
+async function skinMask(im){
+ if(!segmenter){
+  if(!segLoading)segLoading=(async()=>{
+   const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+   const lib=await import(root+'/vision_bundle.mjs');
+   const files=await lib.FilesetResolver.forVisionTasks(root+'/wasm');
+   return lib.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:true,outputConfidenceMasks:false});
+  })();
+  try{segmenter=await segLoading}catch(e){segLoading=null;throw e}
+ }
+ return new Promise((resolve,reject)=>{
+  try{
+   segmenter.segment(im,result=>{
+    try{
+     const m=result.categoryMask;if(!m)throw Error('Cilt maskesi alınamadı');
+     const d=m.getAsUint8Array(),a=document.createElement('canvas');a.width=m.width;a.height=m.height;
+     const x=a.getContext('2d'),z=x.createImageData(a.width,a.height);let count=0;
+     for(let i=0;i<d.length;i++){const yes=d[i]===2||d[i]===3;z.data[i*4]=z.data[i*4+1]=z.data[i*4+2]=255;z.data[i*4+3]=yes?255:0;if(yes)count++}
+     if(count<d.length*.005)throw Error('Yeterli cilt bulunamadı.');
+     x.putImageData(z,0,0);resolve(a);
+    }catch(e){reject(e)}
+   });
+  }catch(e){reject(e)}
+ });
+}
+
+function nextPaint(){return new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))}
+async function autoFit(force=false){
+ if(!photo||aiBusy||fitMode!=='smart')return;
+ clearTimeout(autoTimer);
+ if(force===true){maskDone=false;depthDone=false}
+ if(maskDone&&depthDone){aiText('Fotoğraf analizi hazır.');fitUI();return}
+ const id=++aiSerial,source=photo;aiBusy=true;fitDismissed=false;fitPhase='mask';fitFinalizing=false;
+ $('aiProgress').hidden=false;$('aiProgress').removeAttribute('value');sync();fitUI();
+ let maskError='';
+ aiWatch=setTimeout(()=>{if(id===aiSerial){autoPaused=true;cancelAI('Analiz zaman aşımına uğradı. Hazır sonuçlar korunuyor; manuel düzenleme kullanılabilir.')}},120000);
+ if(!maskDone){
+  fitPhase='mask';aiProgress(id,segmenter?'Cilt maskesi hesaplanıyor…':'Cilt maskesi modeli hazırlanıyor…');
+  await nextPaint();if(id!==aiSerial||source!==photo)return;
+  try{await idleForAnalysis(id);if(id!==aiSerial||source!==photo)return;const a=await skinMask(fitImage(source,384));await idleForAnalysis(id);if(id!==aiSerial||source!==photo)return;aiMask=a;maskDone=true;rebuildMask();sync();schedule();fitUI()}
+  catch(e){if(id!==aiSerial||source!==photo)return;maskError=e.message||String(e);maskDone=true;rebuildMask();schedule();fitUI()}
+ }
+ if(id!==aiSerial||source!==photo)return;
+ if(depthDone){finishFit(id,(aiMask?'Cilt maskesi hazır. ':'Maske alınamadı. ')+(depth?'Yüzey kavisi hazır.':'Derinlik kullanılamıyor.'),true);return}
+ if(!navigator.gpu){depthDone=true;finishFit(id,(aiMask?'Cilt maskesi hazır. ':'Maske: '+maskError+'. ')+'WebGPU yok; manuel kavis kullanılabilir.');return}
+ fitPhase='depth';aiProgress(id,(aiMask?'Cilt maskesi hazır. ':'')+'Yüzey kavisi hesaplanıyor…');
+ await nextPaint();if(id!==aiSerial||source!==photo)return;
+ const t=fitImage(source,420),rgba=t.getContext('2d').getImageData(0,0,t.width,t.height).data;
+ try{
+  if(!aiWorker)aiWorker=new Worker('../depth-worker-live.js?v=12',{type:'module'});
+  aiWorker.onmessage=async e=>{
+   const m=e.data;if(id!==aiSerial||m.id!==id||source!==photo)return;
+   if(m.type==='progress')aiProgress(id,m.message,m.progress);
+   else if(m.type==='error'){depthDone=true;finishFit(id,(aiMask?'Maske hazır. ':'')+'Derinlik hatası: '+m.message)}
+   else if(m.type==='result'){try{await idleForAnalysis(id);if(id!==aiSerial||source!==photo)return;depth=normalizedMap(m.data,m.w,m.h);depthDone=true;await finishFit(id,(aiMask?'Cilt maskesi ve ':'')+'yüzey kavisi hazır. '+(!aiMask?'Maske alınamadı: '+maskError:''),true);if(texture)message('Yerleşim hazır. İnce ayar yapabilirsin.')}catch(e){depthDone=true;finishFit(id,e.message)}}
+  };
+  aiWorker.onerror=e=>{if(id===aiSerial){depthDone=true;finishFit(id,(aiMask?'Maske hazır. ':'')+'Derinlik başlatılamadı: '+(e.message||'tarayıcı uyumsuzluğu'))}};
+  aiWorker.postMessage({id,w:t.width,h:t.height,rgba},[rgba.buffer]);
+ }catch(e){depthDone=true;finishFit(id,e.message)}
+}
+
+function queueAI(){clearTimeout(autoTimer);if(fitMode==='smart'&&!autoPaused&&photo&&!aiBusy&&(!maskDone||!depthDone))autoTimer=setTimeout(()=>autoFit(),0)}
+function setFitMode(v,force=false){autoPaused=false;fitMode=v;previewCache=null;if(v==='fast'){if(aiBusy)cancelAI();else clearTimeout(autoTimer);aiText('Hızlı yerleşim hazır. Manuel düzenleme aktif.')}else{fitDismissed=false;if(force&&!aiBusy){maskDone=false;depthDone=false}if(maskDone&&depthDone){aiText('Fotoğraf analizi hazır.');showFitToast(aiMask&&depth?'Akıllı yerleşim hazır.':aiMask||depth?'Analiz kısmen tamamlandı.':'Otomatik analiz kullanılamadı.')}else if(aiBusy)fitUI();else if(photo&&!aiBusy)queueAI();else if(!photo)aiText('Akıllı mod: önce fotoğraf seç.')}if(photo)rebuildMask();fitUI();sync();schedule()}
+async function idleForAnalysis(id){while((gesture||prepBusy)&&id===aiSerial)await new Promise(r=>setTimeout(r,80))}
+
+
+function baseNodes(n=N){return Array.from({length:(n+1)*(n+1)},(_,i)=>({x:i%(n+1)/n-.5,y:Math.floor(i/(n+1))/n-.5}))}
+function gridPoint(a,n,u,v){const X=clamp(u,0,1)*n,Y=clamp(v,0,1)*n,i=Math.min(n-1,Math.floor(X)),j=Math.min(n-1,Math.floor(Y)),x=X-i,y=Y-j,k=j*(n+1)+i;const p=a[k],q=a[k+1],r=a[k+n+1],s=a[k+n+2];return {x:p.x*(1-x)*(1-y)+q.x*x*(1-y)+r.x*(1-x)*y+s.x*x*y,y:p.y*(1-x)*(1-y)+q.y*x*(1-y)+r.y*(1-x)*y+s.y*x*y}}
+function changeDensity(n){if(n===N||![16,20,24].includes(n))return;const prev=nodes,old=N,next=baseNodes(n).map(q=>gridPoint(prev,old,q.x+.5,q.y+.5));if(!validMesh(next,n)){message(tr('Mesh değiştirilemedi; mevcut şekil korundu.'));return}nodes=next;N=n;previewCache=null}
+function handles(){const k=N+1,m=N/2;return [0,m,N,m*k,m*k+N,N*k,N*k+m,N*k+N]}
+function distortNodes(orig,index,dx,dy,n=N){const ix=index%(n+1),iy=Math.floor(index/(n+1));return orig.map((p,i)=>{const u=i%(n+1)/n,v=Math.floor(i/(n+1))/n,wx=ix===0?1-u:ix===n?u:1,wy=iy===0?1-v:iy===n?v:1,w=wx*wy;return {x:clamp(p.x+dx*w,-1.5,1.5),y:clamp(p.y+dy*w,-1.5,1.5)}})}
+function validMesh(a,n=N){const minArea=.01536/(n*n);const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*(n+1)+i,p=a[k],q=a[k+1],r=a[k+n+1],s=a[k+n+2];if(cross(p,q,s)<minArea||cross(p,s,r)<minArea||cross(p,q,r)<minArea||cross(q,s,r)<minArea)return false}return true}
+function safeMesh(next){if(validMesh(next))nodes=next}
+
+function message(s){lastStatus=s;$('status').textContent=tr(s)}
+
+async function read(input,cb){
+ const file=input.files?.[0];input.value='';if(!file||prepBusy)return;
+ const url=URL.createObjectURL(file);prepBusy=true;prepLabel=input.id==='tattoo'?'Dövme tasarımı hazırlanıyor…':'Fotoğraf hazırlanıyor…';fitDismissed=false;fitUI();sync();
+ try{
+  await nextPaint();
+  const im=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Görsel açılamadı. JPG veya PNG dene.'));image.src=url});
+  prepLabel=input.id==='tattoo'?'Dövme katmanı yüzeye yerleştiriliyor…':'Model fotoğrafı hazırlanıyor…';fitUI();await nextPaint();
+  cb(im);await nextPaint();
+ }catch(e){message(e.message||String(e))}
+ finally{URL.revokeObjectURL(url);prepBusy=false;fitUI();sync();schedule()}
+}
+
+function fitImage(im,max){const a=document.createElement('canvas'),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,max/Math.max(w,h));a.width=Math.max(1,Math.round(w*k));a.height=Math.max(1,Math.round(h*k));a.getContext('2d').drawImage(im,0,0,a.width,a.height);return a}
+function resetPlace(){place={x:.5,y:.5,w:.5,r:0};sync();schedule()}
+function dimensions(W,H){const w=place.w*Math.min(W,H);return {x:place.x*W,y:place.y*H,w,h:w*texture.height/texture.width,r:place.r,W,H}}
+function arc(x,s){const t=s*1.38;if(t<1e-6)return x;const a=Math.abs(x),v=a<=.5?Math.sin(2*a*t)/(2*t):Math.sin(t)/(2*t)+(a-.5)*Math.cos(t);return Math.sign(x)*v}
+function warpedNode(n){const ax=+$('cx').value/100,ay=+$('cy').value/100,p=+$('persp').value/100;return {x:arc(n.x,ax)*(1+p*n.y),y:arc(n.y,ay)}}
+function project(n,p,fast=false){const raw=warpedNode(n),q=fitMode==='smart'&&$('autoCurve').checked?surfaceOffset(raw,p,p.W,p.H,depth,+$('autoPow').value/100,fast?5:12,fast?5:10):raw,x=q.x*p.w,y=q.y*p.h,ca=Math.cos(p.r),sa=Math.sin(p.r);return {x:p.x+ca*x-sa*y,y:p.y+sa*x+ca*y}}
+function inversePoint(q,p){const dx=q.x-p.x,dy=q.y-p.y,ca=Math.cos(p.r),sa=Math.sin(p.r);return {x:(dx*ca+dy*sa)/p.w,y:(-dx*sa+dy*ca)/p.h}}
+function invArc(x,s){const t=s*1.38;if(t<1e-6)return x;const a=Math.abs(x),edge=Math.sin(t)/(2*t),v=a<=edge?Math.asin(clamp(a*2*t,-.999999,.999999))/(2*t):.5+(a-edge)/Math.cos(t);return Math.sign(x)*v}
+function unwarp(q,p){if(fitMode==='smart'&&depth&&$('autoCurve').checked){const target={...q};let guess={...q};for(let i=0;i<5;i++){const a=surfaceOffset(guess,p,p.W,p.H,depth,+$('autoPow').value/100);guess.x=clamp(guess.x+(target.x-a.x)*.8,-1.3,1.3);guess.y=clamp(guess.y+(target.y-a.y)*.8,-1.3,1.3)}q=guess}const y=invArc(q.y,+$('cy').value/100),x=invArc(q.x/Math.max(.15,1+(+$('persp').value/100)*y),+$('cx').value/100);return {x:clamp(x,-1.5,1.5),y:clamp(y,-1.5,1.5)}}
+function affine(s,t){const x1=s[1].x-s[0].x,y1=s[1].y-s[0].y,x2=s[2].x-s[0].x,y2=s[2].y-s[0].y,D=x1*y2-x2*y1;if(Math.abs(D)<1e-8)return null;const u1=t[1].x-t[0].x,v1=t[1].y-t[0].y,u2=t[2].x-t[0].x,v2=t[2].y-t[0].y,a=(u1*y2-u2*y1)/D,b=(v1*y2-v2*y1)/D,c=(x1*u2-x2*u1)/D,d=(x1*v2-x2*v1)/D;return {a,b,c,d,e:t[0].x-a*s[0].x-c*s[0].y,f:t[0].y-b*s[0].x-d*s[0].y}}
+function triangle(ctx,im,s,t){const M=affine(s,t);if(!M)return;const center={x:(t[0].x+t[1].x+t[2].x)/3,y:(t[0].y+t[1].y+t[2].y)/3};ctx.save();ctx.beginPath();for(let i=0;i<3;i++){const dx=t[i].x-center.x,dy=t[i].y-center.y,l=Math.max(1,Math.hypot(dx,dy)),x=t[i].x+dx*.45/l,y=t[i].y+dy*.45/l;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)}ctx.closePath();ctx.clip();ctx.transform(M.a,M.b,M.c,M.d,M.e,M.f);const sx=Math.max(0,Math.floor(Math.min(...s.map(q=>q.x)))-2),sy=Math.max(0,Math.floor(Math.min(...s.map(q=>q.y)))-2),ex=Math.min(im.width,Math.ceil(Math.max(...s.map(q=>q.x)))+2),ey=Math.min(im.height,Math.ceil(Math.max(...s.map(q=>q.y)))+2);if(ex>sx&&ey>sy)ctx.drawImage(im,sx,sy,ex-sx,ey-sy,sx,sy,ex-sx,ey-sy);ctx.restore()}
+
+function meshGeometry(p,n=Math.max(8,N),fast=false){const dest=baseNodes(n).map(q=>project(gridPoint(nodes,N,q.x+.5,q.y+.5),p,fast));return {n,dest}}
+function drawMesh(ctx,p,im=texture,geo=meshGeometry(p)){if(geo.flat){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.drawImage(im,-p.w/2,-p.h/2,p.w,p.h);ctx.restore();return}const {n,dest}=geo,src=baseNodes(n).map(q=>({x:(q.x+.5)*im.width,y:(q.y+.5)*im.height}));for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,d=a+n+1,e=d+1;for(const ix of [[a,b,e],[a,e,d]])triangle(ctx,im,ix.map(k=>src[k]),ix.map(k=>dest[k]))}}
+function makeInk(im,heal=false){const a=document.createElement('canvas');a.width=im.width;a.height=im.height;const ctx=a.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);const data=ctx.getImageData(0,0,a.width,a.height),z=data.data;
+for(let i=0;i<z.length;i+=4){const l=.2126*z[i]+.7152*z[i+1]+.0722*z[i+2];z[i+3]=Math.round(z[i+3]*Math.pow(1-l/255,.85)*(heal?.86:1));z[i]=z[i+1]=z[i+2]=255}ctx.putImageData(data,0,0);return a}
+function makeHealed(im){const a=document.createElement('canvas');a.width=im.width;a.height=im.height;const ctx=a.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);const data=ctx.getImageData(0,0,a.width,a.height),z=data.data;
+for(let i=0;i<z.length;i+=4){const l=.2126*z[i]+.7152*z[i+1]+.0722*z[i+2],dark=1-l/255;for(let k=0;k<3;k++){const x=z[i+k]*.87+l*.13;z[i+k]=clamp(x+(255-x)*.085+dark*(k===2?8:k===1?3:0),0,255)}}ctx.putImageData(data,0,0);return a}
+
+function prepareLooks(){previewTexture=fitImage(texture,960);previewHealed=makeHealed(previewTexture);previewInk=makeInk(previewTexture);previewHealedInk=makeInk(previewHealed,true);healedTexture=inkTexture=healedInk=null;previewCache=null}
+function prepareExportLooks(){if(healed){healedTexture=makeHealed(texture);healedInk=makeInk(healedTexture,true)}else inkTexture=makeInk(texture)}
+function clearExportLooks(){healedTexture=healedInk=inkTexture=null}
+
+function boxBlur(src,w,h,r){const tmp=new Float32Array(w*h),out=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0;for(let k=-r;k<=r;k++)s+=src[y*w+clamp(k,0,w-1)];for(let x=0;x<w;x++){tmp[y*w+x]=s/(r*2+1);s+=src[y*w+clamp(x+r+1,0,w-1)]-src[y*w+clamp(x-r,0,w-1)]}}for(let x=0;x<w;x++){let s=0;for(let k=-r;k<=r;k++)s+=tmp[clamp(k,0,h-1)*w+x];for(let y=0;y<h;y++){out[y*w+x]=s/(r*2+1);s+=tmp[clamp(y+r+1,0,h-1)*w+x]-tmp[clamp(y-r,0,h-1)*w+x]}}return out}
+
+function buildShadow(im){
+ const a=fitImage(im,320),ctx=a.getContext('2d',{willReadFrequently:true}),w=a.width,h=a.height,z=ctx.getImageData(0,0,w,h),lum=new Float32Array(w*h);
+ for(let i=0;i<lum.length;i++)lum[i]=(.2126*z.data[i*4]+.7152*z.data[i*4+1]+.0722*z.data[i*4+2])/255;
+ const near=boxBlur(lum,w,h,Math.max(1,Math.round(Math.min(w,h)*.012))),wide=boxBlur(near,w,h,Math.max(3,Math.round(Math.min(w,h)*.12)));
+ const b=document.createElement('canvas');b.width=w;b.height=h;const bx=b.getContext('2d'),hi=bx.createImageData(w,h);
+ for(let i=0;i<lum.length;i++){
+  const dark=clamp((wide[i]-near[i]-.015)*2.7,0,.5),bright=clamp((near[i]-wide[i]-.012)*2.2,0,.38),j=i*4;
+  // Use the light colour from the source rather than adding a white sticker.
+  for(let k=0;k<3;k++)hi.data[j+k]=clamp(z.data[j+k]*.75+64,0,255);
+  hi.data[j+3]=Math.round(bright*255);z.data[j]=z.data[j+1]=z.data[j+2]=0;z.data[j+3]=Math.round(dark*255)
+ }
+ ctx.putImageData(z,0,0);bx.putImageData(hi,0,0);highlightMap=b;const detail=fitImage(im,900),dc=detail.getContext('2d',{willReadFrequently:true}),dw=detail.width,dh=detail.height,pixels=dc.getImageData(0,0,dw,dh),l=new Float32Array(dw*dh);for(let i=0;i<l.length;i++)l[i]=(.2126*pixels.data[i*4]+.7152*pixels.data[i*4+1]+.0722*pixels.data[i*4+2])/255;const sm=boxBlur(l,dw,dh,2);for(let i=0;i<l.length;i++){const d=l[i]-sm[i],j=i*4,v=d>0?255:0;pixels.data[j]=pixels.data[j+1]=pixels.data[j+2]=v;pixels.data[j+3]=Math.round(clamp(Math.abs(d)*1.8,0,.16)*255)}dc.putImageData(pixels,0,0);grainMap=detail;return a
+}
+
+function newLayer(W,H){const a=document.createElement('canvas');a.width=W;a.height=H;return a}
+function resetLayer(a,W,H){if(a.width!==W||a.height!==H){a.width=W;a.height=H}const x=a.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,W,H);return x}
+function geometryKey(p,n,blur,fast=false){return JSON.stringify([p.x,p.y,p.w,p.h,p.r,p.W,p.H,n,N,healed,blur,fitMode,fast,$('cx').value,$('cy').value,$('persp').value,$('autoCurve').checked,$('autoPow').value,nodes])}
+function makeWarpLayers(p,W,H,isPreview,n,blur,fast=false){
+ const key=geometryKey(p,n,blur,fast);
+ if(isPreview&&previewCache&&previewCache.key===key&&previewCache.depth===depth&&previewCache.texture===texture)return previewCache;
+ const flat=!(fitMode==='smart'&&depth&&$('autoCurve').checked)&&!+$('cx').value&&!+$('cy').value&&!+$('persp').value&&nodes.every((q,i)=>Math.abs(q.x-(i%(N+1)/N-.5))<1e-7&&Math.abs(q.y-(Math.floor(i/(N+1))/N-.5))<1e-7);const geo=flat?{n,flat:true,dest:baseNodes(n).map(q=>project(q,p,fast))}:meshGeometry(p,n,fast),color=isPreview?warpColor:newLayer(W,H),ink=isPreview?warpInk:newLayer(W,H),l=resetLayer(color,W,H),a=resetLayer(ink,W,H);
+ const im=healed?(isPreview?previewHealed:healedTexture):(isPreview?previewTexture:texture),inkIm=healed?(isPreview?previewHealedInk:healedInk):(isPreview?previewInk:inkTexture);
+ drawMesh(l,p,im,geo);drawMesh(a,p,inkIm,geo);
+ if(blur>0&&'filter'in l){const b=resetLayer(blurLayer,W,H);b.save();b.filter='blur('+blur.toFixed(2)+'px)';b.drawImage(color,0,0);b.restore();l.clearRect(0,0,W,H);l.drawImage(blurLayer,0,0)}
+ const data={key,depth,texture,geo,color,ink};
+ if(isPreview)previewCache=data;return data
+}
+function applyShadow(ctx,W,H,warpedInk,opacity){
+ const passes=[];if(lightMode!=='highlight'&&shadowMap&&+$('shadow').value>0)passes.push([shadowMap,+$('shadow').value/100]);if(lightMode!=='shadow'&&highlightMap&&+$('highlight').value>0)passes.push([highlightMap,+$('highlight').value/100]);if(grainMap&&+$('grain').value>0)passes.push([grainMap,+$('grain').value/100]);if(!passes.length||opacity<=0)return;
+ const a=resetLayer(inkLayer,W,H),b=resetLayer(shadowLayer,W,H);a.drawImage(warpedInk,0,0);a.globalCompositeOperation='destination-in';a.drawImage(mask,0,0,W,H);a.globalCompositeOperation='source-over';
+ for(const [map,strength] of passes){b.clearRect(0,0,W,H);b.drawImage(map,0,0,W,H);b.globalCompositeOperation='destination-in';b.drawImage(inkLayer,0,0);b.globalCompositeOperation='source-over';ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=opacity*strength;ctx.drawImage(shadowLayer,0,0);ctx.restore()}
+}
+
+function dab(ctx,p,r,soft,restore){const rad=Math.max(1,r);ctx.save();ctx.globalCompositeOperation=restore?'source-over':'destination-out';const grad=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rad);grad.addColorStop(0,'rgba(255,255,255,1)');grad.addColorStop(Math.max(.001,Math.min(.999,1-soft)),'rgba(255,255,255,1)');grad.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=grad;ctx.fillRect(p.x-rad,p.y-rad,rad*2,rad*2);ctx.restore()}
+function drawStroke(ctx,s,W,H,from=0){const r=s.radius*Math.min(W,H);for(let i=from;i<s.points.length;i++){const p={x:s.points[i].x*W,y:s.points[i].y*H};if(i===0){dab(ctx,p,r,s.soft,s.restore);continue}const a={x:s.points[i-1].x*W,y:s.points[i-1].y*H},dist=Math.hypot(p.x-a.x,p.y-a.y),n=Math.max(1,Math.ceil(dist/(r*.24)));for(let j=1;j<=n;j++)dab(ctx,{x:a.x+(p.x-a.x)*j/n,y:a.y+(p.y-a.y)*j/n},r,s.soft,s.restore)}}
+function rebuildMask(){mg.globalCompositeOperation='source-over';mg.clearRect(0,0,mask.width,mask.height);if(fitMode==='smart'&&aiMask&&$('autoMask').checked){mg.imageSmoothingEnabled=true;mg.drawImage(aiMask,0,0,mask.width,mask.height)}else{mg.fillStyle='white';mg.fillRect(0,0,mask.width,mask.height)}for(const s of strokes)drawStroke(mg,s,mask.width,mask.height)}
+
+
+function render(target=c,debug=true){
+ if(!photo)return;const W=target.width,H=target.height,ctx=target.getContext('2d'),isPreview=target===c;ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.clearRect(0,0,W,H);ctx.drawImage(isPreview&&photoPreview?photoPreview:photo,0,0,W,H);
+ if(!texture||!$('visible').checked)return;
+ const p=dimensions(W,H),moving=isPreview&&!!gesture&&gesture.moved&&gesture.max!==2&&!!drag&&!stroke,scaling=isPreview&&!!gesture&&gesture.moved&&mode==='place'&&!!pinch;
+ const interactive=moving||scaling;const n=interactive?Math.min(Math.max(8,N),mode==='mesh'?10:6):Math.max(8,N);
+ const blur=(+$('blur').value/10+(healed?.35:0))*W/c.width,warped=makeWarpLayers(p,W,H,isPreview,n,blur,interactive),L=isPreview?layer:newLayer(W,H),l=resetLayer(L,W,H);
+ l.drawImage(warped.color,0,0);l.globalCompositeOperation='destination-in';l.drawImage(mask,0,0,W,H);l.globalCompositeOperation='source-over';
+ const opacity=+$('opacity').value/100*(healed?.86:1);
+ ctx.save();ctx.globalCompositeOperation=$('blend').value;ctx.globalAlpha=opacity;ctx.drawImage(L,0,0);ctx.restore();applyShadow(ctx,W,H,warped.ink,opacity);
+ if(debug&&(mode==='mesh'||mode==='distort')){const a=warped.geo.n===N?warped.geo.dest:nodes.map(n=>project(n,p,interactive)),hs=handles();ctx.save();ctx.strokeStyle='#c4e8ba';ctx.fillStyle='#c4e8ba';ctx.lineWidth=Math.max(1,W/850);
+ if(mode==='mesh'){ctx.beginPath();for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const k=j*(N+1)+i,q=a[k];if(i<N){ctx.moveTo(q.x,q.y);ctx.lineTo(a[k+1].x,a[k+1].y)}if(j<N){ctx.moveTo(q.x,q.y);ctx.lineTo(a[k+N+1].x,a[k+N+1].y)}}ctx.stroke();ctx.beginPath();for(const q of a){const r=Math.max(1.25,W/(N>=24?760:N>=20?620:N>12?480:N>8?340:240));ctx.moveTo(q.x+r,q.y);ctx.arc(q.x,q.y,r,0,Math.PI*2)}ctx.fill()}
+ else{const path=[...Array.from({length:N+1},(_,i)=>i),...Array.from({length:N},(_,i)=>(i+1)*(N+1)+N),...Array.from({length:N},(_,i)=>N*(N+1)+N-1-i),...Array.from({length:N-1},(_,i)=>(N-1-i)*(N+1))];ctx.beginPath();for(let i=0;i<path.length;i++){const q=a[path[i]];if(i)ctx.lineTo(q.x,q.y);else ctx.moveTo(q.x,q.y)}ctx.closePath();ctx.stroke();for(const i of hs){const q=a[i],r=Math.max(5,W/145);ctx.fillRect(q.x-r,q.y-r,2*r,2*r)}}
+ ctx.restore()}
+}
+
+function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
+function sync(){const ready=!!photo&&!!texture&&!prepBusy;document.body.classList.toggle('project-ready',!!photo&&!!texture);$('projectToggle').hidden=!(photo&&texture&&isMobile());$('photoOpen').disabled=$('tattooOpen').disabled=$('photo').disabled=$('tattoo').disabled=prepBusy;$('photoOpen').classList.toggle('primary',!photo);$('tattooOpen').classList.toggle('primary',!!photo&&!texture);$('photoOpen').textContent=tr(photo?'Yerleşim fotoğrafını değiştir':'Dövmenin yerleşeceği alanı seç');$('tattooOpen').textContent=tr(texture?'Dövme tasarımını değiştir':'Dövme tasarımını seç');$('density').value=String(N);$('densityv').textContent=(N+1)**2;$('brushOffset').setAttribute('aria-pressed',String(offsetEnabled));$('brushDirect').setAttribute('aria-pressed',String(!offsetEnabled));$('offsetControls').hidden=!offsetEnabled;$('offsetv').textContent=offsetDistance+' px';$('deviceLabel').textContent=tr(device==='tablet'?'TABLET · ÇALIŞMA ALANI':device==='desktop'?'MASAÜSTÜ · ÇALIŞMA ALANI':'MOBİL · ÇALIŞMA ALANI');$('shadowv').textContent=$('shadow').value+'%';$('grainv').textContent=$('grain').value+'%';document.querySelectorAll('[data-fit]').forEach(b=>{b.disabled=prepBusy;b.setAttribute('aria-pressed',String(b.dataset.fit===fitMode))});$('highlightv').textContent=$('highlight').value+'%';document.querySelectorAll('[data-light]').forEach(b=>{b.disabled=!ready;b.setAttribute('aria-pressed',String(b.dataset.light===lightMode))});$('fresh').setAttribute('aria-pressed',String(!healed));$('healed').setAttribute('aria-pressed',String(healed));for(const id of ['density','shadow','highlight','grain','fresh','healed'])$(id).disabled=!ready;$('size').value=Math.round(place.w/.5*100);$('sizev').textContent=$('size').value+'%';$('rot').value=Math.round(((place.r*180/Math.PI+540)%360)-180);$('rotv').textContent=$('rot').value+'°';for(const id of ['cx','cy','persp','brush','soft','opacity'])$(id+'v').textContent=$(id).value+'%';$('blurv').textContent=(+$('blur').value/10).toFixed(1)+' px';for(const id of ['size','rot','resetPlace','preset','cx','cy','persp','meshReset','brush','soft','maskReset','blend','opacity','blur','export','exportJpg'])$(id).disabled=!ready;$('meshUndo').disabled=$('maskUndo').disabled=$('undo').disabled=!ready||!history.length;$('redo').disabled=!ready||!future.length;$('autoFit').disabled=!photo||aiBusy;$('cancelAI').disabled=!aiBusy;$('autoPowv').textContent=$('autoPow').value+'%';document.querySelectorAll('[data-mode]').forEach(b=>{b.disabled=!ready;b.setAttribute('aria-pressed',String(b.dataset.mode===mode))})}
+function setMode(m){hideBrush();mode=m;drag=null;stroke=null;gesture=null;editZoom=null;touches.clear();pts.clear();pinch=null;message({place:'Dövmeye dokun ve taşı. İki parmakla büyüt / döndür.',mesh:'Kontrol noktalarını çekerek tasarımı yüzeye uydur.',distort:'Köşe veya kenar tutamacını çekerek tasarımı esnet.',erase:'Fırçayla cilt dışına taşan dövmeyi gizle.',restore:'Gizlenen dövmeyi fırçayla geri getir.'}[m]);sync();schedule()}
+function pxy(e){const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}}
+function chooseBrushOffset(pointerType,enabled,distance,y,top,bottom){
+ if(!enabled||pointerType!=='touch')return 0;
+ const d=Math.min(distance,Math.max(0,(bottom-top)*.30));
+ return y>=bottom-2*d?d:-d;
+}
+function brushPoint(clientX,clientY,dy,r,W,H){return {x:(clientX-r.left)*W/r.width,y:(clientY+dy-r.top)*H/r.height}}
+function brushOffsetFor(e){const r=c.getBoundingClientRect(),s=$('stage').getBoundingClientRect();return chooseBrushOffset(e.pointerType,offsetEnabled,offsetDistance,e.clientY,Math.max(r.top,s.top),Math.min(r.bottom,s.bottom))}
+function actualBrushPoint(e,dy){return brushPoint(e.clientX,e.clientY,dy,c.getBoundingClientRect(),c.width,c.height)}
+function hideBrush(){$('brushCursor').hidden=true;$('brushGuide').hidden=true}
+function setBrushOffset(on){offsetEnabled=on;try{localStorage.setItem('mocklab-offset',on?'on':'off')}catch{}hideBrush();sync()}
+
+function pickNodes(p){const cached=previewCache?.geo;return cached?.n===N&&previewCache.depth===depth&&previewCache.texture===texture&&previewCache.key===geometryKey(p,N,(+$('blur').value/10+(healed?.35:0)),false)?cached.dest:nodes.map(n=>project(n,p))}
+function meshHit(q,p){const a=pickNodes(p);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*(N+1)+i;for(const ix of [[k,k+1,k+N+2],[k,k+N+2,k+N+1]]){const [x,y,z]=ix.map(i=>a[i]),cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x),s=[cross(x,y,q),cross(y,z,q),cross(z,x,q)];if(s.every(v=>v>=0)||s.every(v=>v<=0))return true}}return false}
+function rememberMesh(){meshHistory.push(nodes.map(n=>({...n})));if(meshHistory.length>30)meshHistory.shift()}
+function beginPinch(){const a=[...pts.values()];pinch={p:{...place},mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},d:Math.max(1,Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y)),angle:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)}}
+
+c.addEventListener('pointerdown',e=>{
+ if(!photo||!texture||!$('visible').checked||touches.size>=2||!$('fitOverlay').hidden)return;
+ const q=pxy(e),p=dimensions(c.width,c.height);
+ if(!touches.size)gesture={before:snapshot(),at:performance.now(),max:1,moved:false,cancel:false};
+ touches.set(e.pointerId,{start:q,q,screen:stagePos(e)});gesture.max=Math.max(gesture.max,touches.size);
+ if(touches.size===2){
+  if(mode==='place'){if(pts.size===1){pts.set(e.pointerId,q);beginPinch()}}
+  else{hideBrush();restoreState(gesture.before);drag=null;stroke=null;editZoom=beginEditZoom()}
+ }else if(mode==='place'){if(meshHit(q,p)){pts.set(e.pointerId,q);drag={id:e.pointerId,q,p:{...place}}}}
+ else if(mode==='mesh'||mode==='distort'){const a=pickNodes(p),r=(mode==='distort'?30:N>=24?8:N>=20?10:N>12?12:18)*c.width/c.getBoundingClientRect().width;let best=-1,dist=r;for(const i of mode==='distort'?handles():a.map((_,i)=>i)){const d=Math.hypot(q.x-a[i].x,q.y-a[i].y);if(d<dist){dist=d;best=i}}if(best>=0)drag={id:e.pointerId,index:best,start:q,projected:a[best],orig:nodes.map(n=>({...n})),p}}
+ else{const dy=brushOffsetFor(e),b=actualBrushPoint(e,dy);stroke={id:e.pointerId,restore:mode==='restore',radius:+$('brush').value/100,soft:+$('soft').value/100,points:[{x:b.x/c.width,y:b.y/c.height}],dy};showBrush(e,dy);strokes.push(stroke);drawStroke(mg,stroke,mask.width,mask.height)}
+ e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch{}sync();schedule()
+});
+c.addEventListener('pointermove',e=>{
+ const touch=touches.get(e.pointerId);if(!touch||!gesture)return;const q=pxy(e);touch.q=q;touch.screen=stagePos(e);const threshold=9*c.width/c.getBoundingClientRect().width;if(Math.hypot(q.x-touch.start.x,q.y-touch.start.y)>threshold)gesture.moved=true;
+ if(gesture.max===2&&mode!=='place'){if(editZoom&&touches.size===2){moveEditZoom();e.preventDefault()}return;}
+ if(mode==='place'&&pts.has(e.pointerId)){
+  pts.set(e.pointerId,q);
+  if(pts.size===2&&pinch){const a=[...pts.values()],m={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},s=Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y)/pinch.d,r=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)-pinch.angle;place.w=clamp(pinch.p.w*s,.025,1.5);const k=place.w/pinch.p.w,dx=pinch.p.x*c.width-pinch.mid.x,dy=pinch.p.y*c.height-pinch.mid.y;place.r=pinch.p.r+r;place.x=clamp((m.x+k*(dx*Math.cos(r)-dy*Math.sin(r)))/c.width,0,1);place.y=clamp((m.y+k*(dx*Math.sin(r)+dy*Math.cos(r)))/c.height,0,1)}
+  else if(drag){place.x=clamp(drag.p.x+(q.x-drag.q.x)/c.width,0,1);place.y=clamp(drag.p.y+(q.y-drag.q.y)/c.height,0,1)}
+ }else if((mode==='mesh'||mode==='distort')&&drag?.id===e.pointerId){const p=drag.p,point={x:drag.projected.x+q.x-drag.start.x,y:drag.projected.y+q.y-drag.start.y},u=unwarp(inversePoint(point,p),p),origin=unwarp(inversePoint(drag.projected,p),p),dx=u.x-origin.x,dy=u.y-origin.y;if(mode==='distort')safeMesh(distortNodes(drag.orig,drag.index,dx,dy));else{const next=drag.orig.map(n=>({...n}));next[drag.index]={x:clamp(next[drag.index].x+dx,-1.5,1.5),y:clamp(next[drag.index].y+dy,-1.5,1.5)};safeMesh(next)}}
+ else if(stroke?.id===e.pointerId){const b=actualBrushPoint(e,stroke.dy);showBrush(e,stroke.dy);stroke.points.push({x:b.x/c.width,y:b.y/c.height});drawStroke(mg,stroke,mask.width,mask.height,stroke.points.length-1)}
+ e.preventDefault();schedule()
+});
+function up(e){
+ hideBrush();if(!touches.has(e.pointerId)||!gesture)return;
+ if(e.type==='pointercancel')gesture.cancel=true;
+ touches.delete(e.pointerId);
+ if(pts.delete(e.pointerId)){pinch=null;if(pts.size===1){const [id,q]=[...pts.entries()][0];drag={id,q,p:{...place}}}else drag=null}
+ if(drag?.id===e.pointerId)drag=null;if(stroke?.id===e.pointerId)stroke=null;
+ if(!touches.size){const z=gesture;gesture=null;editZoom=null;if(z.cancel)restoreState(z.before);else if(z.max===2&&!z.moved&&performance.now()-z.at<450){restoreState(z.before);undo()}else if(z.max!==2||mode==='place')commit(z.before)}
+ sync();schedule()
+}
+for(const n of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,up);
+
+function loadPhoto(im){hideBrush();setProject(false);autoPaused=false;discard();resetScene();previewCache=null;if(aiBusy)cancelAI();else{aiSerial++;clearTimeout(autoTimer)}aiMask=null;depth=null;maskDone=false;depthDone=false;fitDismissed=false;history=[];future=[];photo=im;shadowMap=buildShadow(im);const p=fitImage(im,isMobile()?1000:1400);photoPreview=p;c.width=p.width;c.height=p.height;mask.width=c.width;mask.height=c.height;strokes=[];nodes=baseNodes();meshHistory=[];rebuildMask();$('empty').hidden=true;c.hidden=false;resetPlace();setMode('place');message(texture?'Fotoğraf hazır. Yerleştir ve ince ayar yap.':'Fotoğraf hazır. Dövme tasarımını seç.');if(fitMode==='fast')aiText('Hızlı yerleşim hazır. Manuel düzenleme aktif.');else aiText('Akıllı yerleşim hazırlanıyor…');showTab('place');setSheet(!isMobile());queueAI()}
+$('photo').onchange=()=>read($('photo'),loadPhoto);
+$('tattoo').onchange=()=>read($('tattoo'),im=>{setProject(false);history=[];future=[];texture=fitImage(im,2400);prepareLooks();nodes=baseNodes();meshHistory=[];strokes=[];if(photo)rebuildMask();resetPlace();setMode('place');message(photo?(aiBusy?'Tasarım hazır. Yerleşim hazırlanıyor.':'Tasarım hazır. Yerleştir ve ince ayar yap.'):'Tasarım hazır. Model fotoğrafını yükle.');showTab('place');setSheet(!isMobile());if(photo){if(fitMode==='fast')aiText('Hızlı yerleşim hazır. Manuel düzenleme aktif.');else if(!aiBusy&&!autoPaused&&(!maskDone||!depthDone))queueAI();else if(!aiBusy&&aiMask&&depth)aiText('Mevcut cilt maskesi ve derinlik hazır.');fitUI()}});
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;setMode(m);showTab(m==='place'?'place':(m==='mesh'||m==='distort')?'mesh':'mask');if(isMobile())setSheet(false)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;const was=b.getAttribute('aria-pressed')==='true';showTab(t);if(isMobile()){setSheet(was?document.body.classList.contains('sheet-closed'):true);if(!was)setSheetExpanded(t==='save');if(!was)document.querySelector('.sheetContent').scrollTop=0}if(t==='mesh')setMode('mesh');else if(t==='mask')setMode('erase');else setMode('place')});
+$('undo').onclick=$('meshUndo').onclick=$('maskUndo').onclick=undo;$('redo').onclick=redo;
+document.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>setFitMode(b.dataset.fit));$('autoFit').onclick=()=>setFitMode('smart',true);$('cancelAI').onclick=()=>{autoPaused=true;cancelAI()};$('fitContinue').onclick=()=>{fitDismissed=true;fitUI();message('Düzenleyebilirsin. Analiz cihazında devam ediyor.')};$('fitCancel').onclick=()=>{autoPaused=true;cancelAI()};
+function action(fn){const before=snapshot();fn();commit(before);sync();schedule()}
+document.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>action(()=>{lightMode=b.dataset.light}));
+$('fresh').onclick=()=>action(()=>{healed=false});$('healed').onclick=()=>action(()=>{healed=true});$('density').onchange=()=>action(()=>changeDensity(+$('density').value));
+let controlBefore=null;
+for(const id of ['size','rot','cx','cy','persp','opacity','blur','autoPow','shadow','highlight','grain']){const el=$(id);el.addEventListener('pointerdown',()=>{controlBefore=snapshot()});el.addEventListener('keydown',()=>{if(!controlBefore)controlBefore=snapshot()});el.addEventListener('change',()=>{commit(controlBefore);controlBefore=null});el.addEventListener('pointercancel',()=>{commit(controlBefore);controlBefore=null})}
+$('size').oninput=()=>{place.w=.5*+$('size').value/100;sync();schedule()};$('rot').oninput=()=>{place.r=+$('rot').value*Math.PI/180;sync();schedule()};$('resetPlace').onclick=()=>action(resetPlace);
+let selectBefore=null;for(const id of ['preset','blend','visible','autoMask','autoCurve'])$(id).addEventListener('pointerdown',()=>{selectBefore=snapshot()});
+$('preset').onchange=()=>{const before=selectBefore;selectBefore=null;const a={flat:[0,0,0],arm:[80,0,0],back:[25,12,-15],shoulder:[60,55,0]}[$('preset').value];if(a){$('cx').value=a[0];$('cy').value=a[1];$('persp').value=a[2]}commit(before);sync();schedule()};
+for(const id of ['cx','cy','persp'])$(id).oninput=()=>{$('preset').value='custom';sync();schedule()};for(const id of ['brush','soft','opacity','blur','autoPow','shadow','highlight','grain'])$(id).oninput=()=>{sync();schedule()};
+for(const id of ['blend','visible','autoMask','autoCurve'])$(id).onchange=()=>{if(id==='autoMask')rebuildMask();commit(selectBefore);selectBefore=null;sync();schedule()};
+$('brushOffset').onclick=()=>setBrushOffset(true);$('brushDirect').onclick=()=>setBrushOffset(false);$('offsetDistance').oninput=()=>{offsetDistance=+$('offsetDistance').value;try{localStorage.setItem('mocklab-offset-distance',String(offsetDistance))}catch{}hideBrush();sync()};$('panelSave').onclick=()=>{showTab('save');setMode('place');setSheet(true)};
+$('meshReset').onclick=()=>action(()=>{nodes=baseNodes()});$('maskReset').onclick=()=>action(()=>{strokes=[];rebuildMask()});
+
+
+function isMobile(){return matchMedia('(max-width:740px)').matches}
+let sheetExpanded=false,projectOpen=false;
+function setProject(open){projectOpen=!!open;document.body.classList.toggle('project-open',projectOpen);$('projectToggle').setAttribute('aria-expanded',String(projectOpen));$('projectToggle').textContent=tr(projectOpen?'Görselleri gizle':'Görseller')+(projectOpen?' ⌃':' ⌄');requestAnimationFrame(applyScene)}
+function setSheetExpanded(expand){sheetExpanded=!!expand;document.body.classList.toggle('sheet-expanded',sheetExpanded);$('sheetExpand').setAttribute('aria-expanded',String(sheetExpanded));$('sheetExpand').textContent=tr(sheetExpanded?'Daralt':'Genişlet');requestAnimationFrame(applyScene)}
+function setSheet(open){document.body.classList.toggle('sheet-closed',!open);$('sheetToggle').setAttribute('aria-expanded',String(open));$('sheetToggle').textContent=tr(open?'⌄ Araçları küçült':'⌃ Araçları aç');$('sheetExpand').hidden=!open;if(!open)setSheetExpanded(false);else if(isMobile()&&photo&&texture)setProject(false);requestAnimationFrame(applyScene)}
+$('projectToggle').onclick=()=>setProject(!projectOpen);
+$('sheetExpand').onclick=()=>setSheetExpanded(!sheetExpanded);
+$('brushAdvanced').addEventListener('toggle',()=>{if(isMobile()&&$('brushAdvanced').open)setSheetExpanded(true)});
+$('sheetToggle').onclick=()=>setSheet(document.body.classList.contains('sheet-closed'));
+function choosePhoto(){$('photo').click()}
+$('photoOpen').onclick=$('empty').onclick=choosePhoto;
+$('tattooOpen').onclick=()=>$('tattoo').click();
+let scene={z:1,x:0,y:0},zoomMode=false,scenePts=new Map(),sceneBase=null,sceneMoved=false,blankTap=null,lastTap=0,tapTimer=0;
+function applyScene(){
+ if(!photo||c.hidden)return;
+ const s=$('stage'),w=c.offsetWidth,h=c.offsetHeight,mx=Math.max(0,(w*scene.z-s.clientWidth)/2),my=Math.max(0,(h*scene.z-s.clientHeight)/2);
+ scene.x=clamp(scene.x,-mx,mx);scene.y=clamp(scene.y,-my,my);
+ c.style.transform='translate('+scene.x+'px,'+scene.y+'px) scale('+scene.z+')';
+ $('sceneZoom').textContent=zoomMode?'Zoom '+Math.round(scene.z*100)+'%':'Zoom';
+}
+function resetScene(){scene={z:1,x:0,y:0};zoomMode=false;scenePts.clear();sceneBase=null;blankTap=null;clearTimeout(tapTimer);$('sceneZoom').setAttribute('aria-pressed','false');$('zoomHint').hidden=true;c.style.transform='';$('sceneZoom').textContent='Zoom'}
+function toggleZoom(){if(!photo)return;hideBrush();zoomMode=!zoomMode;scenePts.clear();sceneBase=null;$('sceneZoom').setAttribute('aria-pressed',String(zoomMode));$('zoomHint').hidden=!zoomMode;applyScene();message(zoomMode?'Önizleme zoomu açık. İki parmakla yakınlaştır, tek parmakla gez.':'Dövme düzenleme modu.')}
+$('sceneZoom').onclick=toggleZoom;
+$('focusView').onclick=()=>{const on=document.body.classList.toggle('focus-view');$('focusView').setAttribute('aria-pressed',String(on));$('focusView').textContent=on?'✕':'⛶';requestAnimationFrame(applyScene)};
+function sceneBaseline(){const a=[...scenePts.values()];if(!a.length){sceneBase=null;return}sceneBase={...scene,mid:{x:a.length===2?(a[0].x+a[1].x)/2:a[0].x,y:a.length===2?(a[0].y+a[1].y)/2:a[0].y},d:a.length===2?Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)):1}}
+function showBrush(e,dy=0){
+ const r=c.getBoundingClientRect(),s=$('stage').getBoundingClientRect(),v=$('brushCursor'),line=$('brushGuide'),size=2*(+$('brush').value/100)*Math.min(r.width,r.height),x=e.clientX-s.left-$('stage').clientLeft,y=e.clientY-s.top-$('stage').clientTop;
+ v.style.left=x+'px';v.style.top=(y+dy)+'px';v.style.width=v.style.height=size+'px';v.hidden=false;
+ line.style.left=x+'px';line.style.top=Math.min(y,y+dy)+'px';line.style.height=Math.abs(dy)+'px';line.hidden=!dy;
+}
+function beginEditZoom(){const a=[...touches.values()].map(t=>t.screen);return {...scene,mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},d:Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))}}
+function moveEditZoom(){const a=[...touches.values()].map(t=>t.screen),b=editZoom;if(!b||a.length!==2)return;const mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},z=clamp(b.z*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/b.d,1,5),k=z/b.z;if(Math.abs(z-b.z)>.025||Math.hypot(mid.x-b.mid.x,mid.y-b.mid.y)>5)gesture.moved=true;else if(!gesture.moved)return;scene={z,x:mid.x+(b.x-b.mid.x)*k,y:mid.y+(b.y-b.mid.y)*k};applyScene()}
+function stagePos(e){const r=$('stage').getBoundingClientRect();return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2}}
+const stage=$('stage');
+for(const name of ['touchmove','gesturestart','gesturechange'])stage.addEventListener(name,e=>{if(!e.target.closest('#fitOverlay'))e.preventDefault()},{passive:false});
+stage.addEventListener('pointerdown',e=>{
+ if(!photo||!$('fitOverlay').hidden)return;
+ if(zoomMode){e.stopPropagation();e.preventDefault();if(scenePts.size>=2)return;if(!scenePts.size)sceneMoved=false;scenePts.set(e.pointerId,stagePos(e));sceneBaseline();try{stage.setPointerCapture(e.pointerId)}catch{};return}
+ if(e.target===c&&mode==='place'&&!texture&&!touches.size)blankTap={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()};
+ else blankTap=null
+},true);
+stage.addEventListener('pointermove',e=>{
+ if(zoomMode&&scenePts.has(e.pointerId)&&sceneBase){e.stopPropagation();e.preventDefault();sceneMoved=true;scenePts.set(e.pointerId,stagePos(e));const a=[...scenePts.values()],mid={x:a.length===2?(a[0].x+a[1].x)/2:a[0].x,y:a.length===2?(a[0].y+a[1].y)/2:a[0].y},z=a.length===2?clamp(sceneBase.z*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/sceneBase.d,1,5):sceneBase.z,k=z/sceneBase.z;scene={z,x:mid.x+(sceneBase.x-sceneBase.mid.x)*k,y:mid.y+(sceneBase.y-sceneBase.mid.y)*k};applyScene();return}
+ if(blankTap&&Math.hypot(e.clientX-blankTap.x,e.clientY-blankTap.y)>10)blankTap=null
+},true);
+function stageEnd(e){
+ if(zoomMode&&scenePts.has(e.pointerId)){e.stopPropagation();e.preventDefault();scenePts.delete(e.pointerId);sceneBaseline();if(!scenePts.size&&!sceneMoved&&e.type==='pointerup'){const now=performance.now();if(now-lastTap<300){scene={z:scene.z>1?1:2.2,x:0,y:0};applyScene();lastTap=0}else lastTap=now}return}
+ if(blankTap?.id===e.pointerId){const tap=blankTap;blankTap=null;if(e.type==='pointerup'&&performance.now()-tap.at<350)$('tattoo').click()}
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,stageEnd,true);
+stage.addEventListener('click',e=>{if(e.target===stage&&!zoomMode&&!texture){if(photo)$('tattoo').click();else choosePhoto()}});
+window.addEventListener('resize',()=>{sync();requestAnimationFrame(applyScene)});
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>applyScene()).observe(stage);
+
+const staticText=[],staticAttrs=[];
+const walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
+while(walker.nextNode()){const t=walker.currentNode,v=t.nodeValue.trim();if(translations.has(v)&&!['status','aiStatus','aiMini','fitTitle','fitStage','fitMaskStep','fitDepthStep','fitRenderStep','photoOpen','tattooOpen','sheetToggle','sheetExpand','projectToggle','pwaStatus'].includes(t.parentElement?.id))staticText.push([t,t.nodeValue,v])}
+for(const el of document.querySelectorAll('[aria-label]')){const v=el.getAttribute('aria-label');if(translations.has(v))staticAttrs.push([el,v])}
+function applyLanguage(){document.documentElement.lang=lang;for(const [t,original,v] of staticText)t.nodeValue=original.replace(v,tr(v));for(const [el,v] of staticAttrs)el.setAttribute('aria-label',tr(v));$('locale').textContent=lang==='tr'?'EN':'TR';$('updateText').textContent=tr('Yeni sürüm hazır.');$('applyUpdate').textContent=tr('Güncelle');setSheet(!document.body.classList.contains('sheet-closed'));setSheetExpanded(sheetExpanded);setProject(projectOpen);message(lastStatus);aiText(lastAI);fitUI();sync()}
+$('locale').onclick=()=>{lang=lang==='tr'?'en':'tr';try{localStorage.setItem('mocklab-language',lang)}catch{}applyLanguage()};
+setSheet(!isMobile());
+setProject(false);applyLanguage();
+function discard(){serial++;if(shotURL)URL.revokeObjectURL(shotURL);shotURL=null;$('out').removeAttribute('src');$('preview').hidden=true}
+async function exportPhoto(ext){if(!photo||!texture||prepBusy)return;prepBusy=true;prepLabel='Yüksek kaliteli önizleme oluşturuluyor…';fitUI();sync();await nextPaint();discard();const id=serial,im=document.createElement('canvas'),limit=+$('outputQuality').value||Math.max(photo.naturalWidth,photo.naturalHeight),k=Math.min(1,limit/Math.max(photo.naturalWidth,photo.naturalHeight),Math.sqrt(16000000/(photo.naturalWidth*photo.naturalHeight)));im.width=Math.max(1,Math.round(photo.naturalWidth*k));im.height=Math.max(1,Math.round(photo.naturalHeight*k));try{prepareExportLooks();render(im,false);im.toBlob(b=>{if(id!==serial)return;if(!b){message('Dışa aktarma başarısız.');return}shotURL=URL.createObjectURL(b);shotExt=ext;$('out').src=shotURL;$('preview').hidden=false;message('Önizleme hazır · '+im.width+' × '+im.height+'. Kaydet veya sil.')},ext==='jpg'?'image/jpeg':'image/png',.95)}catch(e){message('Dışa aktarma başarısız: '+e.message)}finally{clearExportLooks();prepBusy=false;fitUI();sync();schedule()}}
+$('export').onclick=()=>exportPhoto('png');$('exportJpg').onclick=()=>exportPhoto('jpg');$('discard').onclick=()=>{discard();message('Kaydedilmemiş önizleme silindi.')};$('save').onclick=()=>{if(!shotURL)return;const a=document.createElement('a');a.href=shotURL;a.download='mocklab-photo.'+shotExt;document.body.appendChild(a);a.click();a.remove();message('İndirme istendi. Dosyalar uygulamasını kontrol et.')};window.addEventListener('pagehide',()=>{discard();cancelAI()});sync();fitUI();
+
+let waitingWorker=null,approvedUpdate=false;
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(approvedUpdate)location.reload()});
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
+  const offer=w=>{if(!w)return;waitingWorker=w;$('updateNotice').hidden=false};
+  offer(reg.waiting);
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(reg.waiting||w)})});
+  window.addEventListener('focus',()=>reg.update().catch(()=>{}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  $('applyUpdate').onclick=()=>{if(!waitingWorker||prepBusy)return;if((photo||texture)&&!confirm(lang==='en'?'Updating closes the current unsaved edit. Save your mockup first or continue?':'Güncelleme mevcut düzenlemeyi kapatır. Mockupı kaydettiysen devam et. Onaylıyor musun?'))return;approvedUpdate=true;waitingWorker.postMessage({type:'ACTIVATE_UPDATE'})};
+  return navigator.serviceWorker.ready
+ }).then(()=>{$('pwaStatus').textContent=tr('Çevrimdışı temel araçlar hazır')}).catch(()=>{$('pwaStatus').textContent=lang==='en'?'Offline setup failed':'Çevrimdışı kurulum başarısız'})
+}else $('pwaStatus').textContent=tr('Tarayıcı modu');
+
+</script></body></html>

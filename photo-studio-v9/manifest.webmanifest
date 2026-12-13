@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "MOCK LAB · Studio V9 Beta",
+  "short_name": "MOCK LAB V9",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101113",
+  "theme_color": "#101113",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

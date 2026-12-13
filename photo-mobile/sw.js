@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='mocklab-photo-mobile-v5-1',ROOT=new URL('./',self.location),shell=['./','./index.html','./manifest.webmanifest','./icon.svg'].map(p=>new URL(p,ROOT).href);
+const CACHE='mocklab-photo-mobile-v5-2',ROOT=new URL('./',self.location),shell=['./','./index.html','./manifest.webmanifest','./icon.svg'].map(p=>new URL(p,ROOT).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mocklab-photo-mobile-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

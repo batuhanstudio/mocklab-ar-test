@@ -1,0 +1,70 @@
+name: Body Scan Auto - experimental engine
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/body-scan-engine.yml'
+      - 'mock-lab/body-scan-auto/bridge.js'
+permissions:
+  contents: write
+concurrency:
+  group: mocklab-body-scan-engine
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mocklab
+      - uses: actions/checkout@v4
+        with:
+          repository: fdahle/websfm
+          ref: 3fb4f7c871770ef41ebdf3ef7d1f10d814f12e32
+          path: websfm
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned engine
+        working-directory: websfm
+        run: npm ci
+      - name: Attach Mock Lab bridge and build
+        working-directory: websfm
+        env:
+          VITE_BASE_PATH: /mocklab-ar-test/mock-lab/body-scan-auto/engine/
+        run: |
+          cat ../mocklab/mock-lab/body-scan-auto/bridge.js >> tests/bench/bench.js
+          export BENCH_OUT_DIR="$GITHUB_WORKSPACE/engine-dist"
+          npx vite build --config scripts/bench/websfm/vite.bench.config.mjs
+          test -s "$BENCH_OUT_DIR/tests/bench/bench.html"
+          test -s "$BENCH_OUT_DIR/LICENSE"
+          printf '%s\n' '{"protocol":1,"upstream":"3fb4f7c871770ef41ebdf3ef7d1f10d814f12e32"}' > "$BENCH_OUT_DIR/mocklab-engine.json"
+      - name: Verify artifact and exclude optional datasets
+        run: |
+          rm -rf engine-dist/examples engine-dist/models
+          test -s engine-dist/mocklab-engine.json
+          test -z "$(find engine-dist -type f -size +95M -print)"
+          test "$(du -sm engine-dist | cut -f1)" -lt 800
+      - name: Upload verified build
+        uses: actions/upload-artifact@v4
+        with:
+          name: body-scan-engine
+          path: engine-dist/
+          retention-days: 7
+      - name: Publish only isolated experiment directory
+        working-directory: mocklab
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          dest=mock-lab/body-scan-auto/engine
+          mkdir -p "$dest"
+          rsync -a --delete ../engine-dist/ "$dest/"
+          git add -- "$dest"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Body Scan Auto local engine assets"
+          git push origin HEAD:main

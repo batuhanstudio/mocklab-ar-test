@@ -2,12 +2,18 @@
 // The upstream bench, stores and workers are used unchanged for real reconstruction.
 window.mocklabScan = {
   protocol: 1,
-  revision: 4,
+  revision: 5,
   async run(files, video, onStep) {
     if (window.__mocklabRunning) throw new Error('Bir tarama zaten çalışıyor.')
     window.__mocklabRunning = true
     let id = null, stage = 'Başlatma', mobile = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     const urls = []
+    const engineErrors = []
+    const logger = useLog()
+    const stopLog = logger.onLog(() => {
+      const e = logger.entries.value.at(-1)
+      if (e?.level === 'error') engineErrors.push(String(e.message))
+    })
     const step = (n, m) => { stage = m; try { onStep(n, m) } catch (_) {} }
     try {
       if (!navigator.storage?.getDirectory) throw new Error('Tarayıcı yerel proje depolamasını desteklemiyor.')
@@ -53,6 +59,7 @@ window.mocklabScan = {
       }
       const tryGpu = !mobile && !!navigator.gpu
       let maps = 0, firstError = ''
+      engineErrors.length = 0
       try {
         step(5, '5/7 · Derinlik: ' + (tryGpu ? 'GPU' : 'CPU') + ' hesaplaması.')
         maps = await depthOnce(tryGpu, 640)
@@ -61,6 +68,7 @@ window.mocklabScan = {
         step(5, '5/7 · GPU derinliği yetersiz. CPU ile yeniden deneniyor.')
         try { maps = await depthOnce(false, 640) } catch (e) { firstError += ' | CPU: ' + e.message }
       }
+      if (maps < 3 && engineErrors.length) firstError += ' | Motor: ' + engineErrors.slice(-3).join(' / ')
       if (maps < 3) throw new Error('Derinlik haritası: ' + maps + '/3 gerekli. ' + (firstError ? firstError + '. ' : '') + 'Aynı sabit kolun gerçek, örtüşen çekimlerini kullan. Yapay üretilmiş farklı pozlar güvenilir değildir.')
       step(5, '5/7 · ' + maps + ' derinlik haritası hazır. Yoğun nokta bulutu hesaplanıyor.')
       const dense = await b.dense()
@@ -82,13 +90,14 @@ window.mocklabScan = {
       // Only this run's project. A browser crash or storage error may leave local data.
       if (id) {
         try {
-          await flushPersistence()
+          try { await flushPersistence() } catch (e) { console.warn('Temporary project pending writes:', e) }
           await projects.deleteProjectById(id)
         } catch (e) {
           try { onStep(5, 'Yerel geçici proje temizlenemedi (' + (e?.name || 'Error') + '): ' + e.message + '. Tarayıcı site verilerinde kalmış olabilir.') } catch (_) {}
           console.warn('MockLab local project cleanup:', e)
         }
       }
+      stopLog()
       window.__mocklabRunning = false
     }
   },

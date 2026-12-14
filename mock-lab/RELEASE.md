@@ -2,7 +2,7 @@
 
 Install URL: https://batuhanstudio.github.io/mocklab-ar-test/mock-lab/
 
-Current release: V17.0.1, same V17 editor as photo-studio-v17 (99800d2a790ada09c4605c8b92a0e28965d7dc4f).
+Current release: V18.0.0, promoted from approved photo-studio-v18 test3, commit 65088ab27d9ec0c32e166fffeeccb6a32e7ac981.
 
 V15 features retained: desktop zoom, source tone controls, pin/mesh, WebGL mesh rendering with Canvas fallback, lightweight drag geometry, contour crop, independent on-mockup eraser and tap-to-select layers. App title is MOCK LAB. Manifest and icons are unchanged. Update activation is guarded while a gesture, crop editor or image preparation is active.
 
@@ -17,3 +17,5 @@ V16: eye controls for each layer, isolated merge preview, flatten selected desig
 V17: gesture routing for blank-area workspace zoom vs design transforms, deferred panel opening, finger/Pencil transform frame corner handles and rotation handle, improved pin placement and direct pin dragging, explicit zoom exit on entering editing modes. Syntax and geometric tests passed; real iPad touch/pen behavior remains to be tested.
 
 V17.0.1: editor JS before service-worker registration matches V17 test byte for byte. Version marker, validated precache with versioned URLs, network-first same-build navigation with offline fallback, automatic activation after all assets validate, idle-client reload only (in-memory edits require confirmation). Direct editor-17.html is an uncached diagnostic route, not an installation URL. Stable manifest identity and scope unchanged. Real installed-device behavior is not verified.
+
+V18.0.0: confidence-gated mask with edge inset, manual area fallback and explicit unmasked editing; blend and density in design panel; readable layer labels; animated splash and six-step local tutorial with shaded rose/skull illustration and continuous elbow pin/skin clipping demonstration. Approved test editor is identical except release labels and app title. Stable manifest, icons and depth worker unchanged. Previous stable V17.0.1 rollback source: 47e0effb267097e1da90f280bf48aa22bf932a04 (restore with a new unique release version). Diagnostic editor-18.html mirrors current editor; editor-17.html redirects to current diagnostic to avoid loading a stale shell. Syntax, DOM and synthetic tutorial checks passed. Real device and mask accuracy not independently verified. Export unsaved work before updating.

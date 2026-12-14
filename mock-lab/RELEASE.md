@@ -2,7 +2,7 @@
 
 Install URL: https://batuhanstudio.github.io/mocklab-ar-test/mock-lab/
 
-Current release: V18.0.0, promoted from approved photo-studio-v18 test3, commit 65088ab27d9ec0c32e166fffeeccb6a32e7ac981.
+Current release: V18.0.1 — mask-only correction based on stable V18.0.0 (215d0ea140c5512e1b9f242b46f5e1cff3373f26).
 
 V15 features retained: desktop zoom, source tone controls, pin/mesh, WebGL mesh rendering with Canvas fallback, lightweight drag geometry, contour crop, independent on-mockup eraser and tap-to-select layers. App title is MOCK LAB. Manifest and icons are unchanged. Update activation is guarded while a gesture, crop editor or image preparation is active.
 
@@ -19,3 +19,5 @@ V17: gesture routing for blank-area workspace zoom vs design transforms, deferre
 V17.0.1: editor JS before service-worker registration matches V17 test byte for byte. Version marker, validated precache with versioned URLs, network-first same-build navigation with offline fallback, automatic activation after all assets validate, idle-client reload only (in-memory edits require confirmation). Direct editor-17.html is an uncached diagnostic route, not an installation URL. Stable manifest identity and scope unchanged. Real installed-device behavior is not verified.
 
 V18.0.0: confidence-gated mask with edge inset, manual area fallback and explicit unmasked editing; blend and density in design panel; readable layer labels; animated splash and six-step local tutorial with shaded rose/skull illustration and continuous elbow pin/skin clipping demonstration. Approved test editor is identical except release labels and app title. Stable manifest, icons and depth worker unchanged. Previous stable V17.0.1 rollback source: 47e0effb267097e1da90f280bf48aa22bf932a04 (restore with a new unique release version). Diagnostic editor-18.html mirrors current editor; editor-17.html redirects to current diagnostic to avoid loading a stale shell. Syntax, DOM and synthetic tutorial checks passed. Real device and mask accuracy not independently verified. Export unsaved work before updating.
+
+V18.0.1: only the V18.1 improved mask boundary is promoted. Zero default inset, photo-guided edge, signed offset and crisp/soft controls. Old confidence, island cleanup and default 0.5% inset retained separately for depth geometry. Original depth normalization, surface integration, projection, warp code and depth model unchanged. V18.1 depth changes are NOT promoted. Diagnostic mirrors editor. Synthetic boundary and source equality checks passed; installed-device visual comparison still required. Previous stable rollback commit and V18.1 test preserved.

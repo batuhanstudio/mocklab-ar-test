@@ -36,12 +36,31 @@ jobs:
         env:
           VITE_BASE_PATH: /mocklab-ar-test/mock-lab/body-scan-auto/engine/
         run: |
+          # Safari implements move(destination, name), not move(name).
+          # Use the existing portable copy path and keep staged data until the copy succeeds.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/utils/opfs/depth.js')
+          s = p.read_text()
+          old = '\n'.join([
+              '        await removeFileIn(dir, name)',
+              "        if (typeof handle.move === 'function') {",
+              '          await handle.move(name)',
+              '        } else {',
+              '          await writeBin(dir, name, await (await handle.getFile()).arrayBuffer())',
+              '          await removeFileIn(dir, staged)',
+              '        }',
+          ])
+          new = "        await writeBin(dir, name, await (await handle.getFile()).arrayBuffer())\n        await removeFileIn(dir, staged)"
+          assert s.count(old) == 1, 'Pinned depth storage source changed'
+          p.write_text(s.replace(old, new))
+          PY
           cat ../mocklab/mock-lab/body-scan-auto/bridge.js >> tests/bench/bench.js
           export BENCH_OUT_DIR="$GITHUB_WORKSPACE/engine-dist"
           npx vite build --config scripts/bench/websfm/vite.bench.config.mjs
           test -s "$BENCH_OUT_DIR/tests/bench/bench.html"
           test -s "$BENCH_OUT_DIR/LICENSE"
-          printf '%s\n' '{"protocol":1,"upstream":"3fb4f7c871770ef41ebdf3ef7d1f10d814f12e32"}' > "$BENCH_OUT_DIR/mocklab-engine.json"
+          printf '%s\n' '{"protocol":1,"build":"5","upstream":"3fb4f7c871770ef41ebdf3ef7d1f10d814f12e32"}' > "$BENCH_OUT_DIR/mocklab-engine.json"
       - name: Verify artifact and exclude optional datasets
         run: |
           rm -rf engine-dist/examples engine-dist/models

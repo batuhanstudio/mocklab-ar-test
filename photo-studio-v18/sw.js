@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='18.0.0-test1',PREFIX='mocklab-mask-test-',CACHE=PREFIX+VERSION,ROOT=new URL('./',self.location);
+const VERSION='18.0.0-test2',PREFIX='mocklab-mask-test-',CACHE=PREFIX+VERSION,ROOT=new URL('./',self.location);
 const FILES=['./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./depth-worker.js'];
 const ENTRY=new URL('./index.html',ROOT).href;
 async function fetchFresh(path,signal){const url=new URL(path,ROOT);url.searchParams.set('build',VERSION);return fetch(new Request(url,{cache:'no-store',signal}))}

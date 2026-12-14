@@ -2,7 +2,7 @@
 
 Install URL: https://batuhanstudio.github.io/mocklab-ar-test/mock-lab/
 
-Current release: V17 / 17.0.0, based on stable V16 55cea4819c931257de860a4e4a4c6e22bb0308eb.
+Current release: V17.0.1, same V17 editor as photo-studio-v17 (99800d2a790ada09c4605c8b92a0e28965d7dc4f).
 
 V15 features retained: desktop zoom, source tone controls, pin/mesh, WebGL mesh rendering with Canvas fallback, lightweight drag geometry, contour crop, independent on-mockup eraser and tap-to-select layers. App title is MOCK LAB. Manifest and icons are unchanged. Update activation is guarded while a gesture, crop editor or image preparation is active.
 
@@ -15,3 +15,5 @@ Basic editor shell, icon assets and local worker script are precached. MediaPipe
 V16: eye controls for each layer, isolated merge preview, flatten selected designs to one editable layer, undo, explicit update check. Merging rasterizes existing geometry and source edits, not the body photo; mixed blends are approximate and off-canvas pixels are excluded. A manual recovery page is outside the cached shell and can check and activate a pending stable worker only after explicit user action. Test folder retained.
 
 V17: gesture routing for blank-area workspace zoom vs design transforms, deferred panel opening, finger/Pencil transform frame corner handles and rotation handle, improved pin placement and direct pin dragging, explicit zoom exit on entering editing modes. Syntax and geometric tests passed; real iPad touch/pen behavior remains to be tested.
+
+V17.0.1: editor JS before service-worker registration matches V17 test byte for byte. Version marker, validated precache with versioned URLs, network-first same-build navigation with offline fallback, automatic activation after all assets validate, idle-client reload only (in-memory edits require confirmation). Direct editor-17.html is an uncached diagnostic route, not an installation URL. Stable manifest identity and scope unchanged. Real installed-device behavior is not verified.

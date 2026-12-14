@@ -2,7 +2,7 @@
 
 Install URL: https://batuhanstudio.github.io/mocklab-ar-test/mock-lab/
 
-Current release: V16 / 16.0.0, based on stable V15 f7e947a8b274b86d0745d17c878720ec27298aa4.
+Current release: V17 / 17.0.0, based on stable V16 55cea4819c931257de860a4e4a4c6e22bb0308eb.
 
 V15 features retained: desktop zoom, source tone controls, pin/mesh, WebGL mesh rendering with Canvas fallback, lightweight drag geometry, contour crop, independent on-mockup eraser and tap-to-select layers. App title is MOCK LAB. Manifest and icons are unchanged. Update activation is guarded while a gesture, crop editor or image preparation is active.
 
@@ -13,3 +13,5 @@ This directory is the permanent installation scope. Keep manifest id, start_url 
 Basic editor shell, icon assets and local worker script are precached. MediaPipe / Transformers.js / model files are external and may require connectivity; offline AI availability is not guaranteed. No paid API or customer image upload added by this packaging. Device tests remain necessary. GitHub Pages is a public prototype host, not a commitment to commercial SaaS hosting.
 
 V16: eye controls for each layer, isolated merge preview, flatten selected designs to one editable layer, undo, explicit update check. Merging rasterizes existing geometry and source edits, not the body photo; mixed blends are approximate and off-canvas pixels are excluded. A manual recovery page is outside the cached shell and can check and activate a pending stable worker only after explicit user action. Test folder retained.
+
+V17: gesture routing for blank-area workspace zoom vs design transforms, deferred panel opening, finger/Pencil transform frame corner handles and rotation handle, improved pin placement and direct pin dragging, explicit zoom exit on entering editing modes. Syntax and geometric tests passed; real iPad touch/pen behavior remains to be tested.

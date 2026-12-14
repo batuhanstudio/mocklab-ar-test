@@ -1,0 +1,2 @@
+# V18.0.2 crop test
+Based on stable a8953b050d44d9cfdc452cceaa51c417eda4e155. Crop-only layout fix: bounded visual viewport, absolute centered aspect-fit canvas, separate fixed controls and confirm row, compact landscape grid, local controls scrolling if necessary. Original crop coordinates and source processing unchanged. Mask, depth, layer, mesh, placement and tutorial code unchanged. Synthetic fit and syntax checks passed; actual iOS/iPadOS still needs device confirmation. Stable unchanged.

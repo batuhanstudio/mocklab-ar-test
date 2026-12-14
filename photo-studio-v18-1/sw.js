@@ -1,0 +1,11 @@
+'use strict';
+const VERSION='18.1.0-test1',PREFIX='mocklab-surface-test-',CACHE=PREFIX+VERSION,ROOT=new URL('./',self.location);
+const FILES=['./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./depth-worker.js'];
+const ENTRY=new URL('./index.html',ROOT).href;
+async function fetchFresh(path,signal){const url=new URL(path,ROOT);url.searchParams.set('build',VERSION);return fetch(new Request(url,{cache:'no-store',signal}))}
+async function validEntry(r){return !!r?.ok&&(await r.clone().text()).includes('<meta name="mocklab-build" content="'+VERSION+'">')}
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);try{await Promise.all(FILES.map(async p=>{const r=await fetchFresh(p);if(!r.ok||(p==='./index.html'&&!await validEntry(r)))throw Error('Invalid release asset '+p);await c.put(new URL(p,ROOT).href,r)}));await self.skipWaiting()}catch(err){await caches.delete(CACHE);throw err}})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
+self.addEventListener('message',e=>{if(e.data?.type==='ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting());if(e.data?.type==='GET_VERSION')e.ports?.[0]?.postMessage({version:VERSION})});
+async function navigate(){const c=await caches.open(CACHE);const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);try{const r=await fetchFresh('./index.html',controller.signal);if(await validEntry(r)){await c.put(ENTRY,r.clone());return r}}catch(e){}finally{clearTimeout(timer)}const cached=await c.match(ENTRY);return cached||new Response('MOCK LAB: release unavailable. Reconnect and reopen.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname))return;const p=u.pathname.slice(ROOT.pathname.length);if(r.mode==='navigate'&&(p===''||p==='index.html')){e.respondWith(navigate());return}if(FILES.includes('./'+p))e.respondWith((async()=>{const c=await caches.open(CACHE);return (await c.match(new URL('./'+p,ROOT).href))||fetch(r)})())});

@@ -1,0 +1,2 @@
+# V18.1 Surface Lab test
+Based on stable V18.0.0 commit 215d0ea140c5512e1b9f242b46f5e1cff3373f26. Stable unchanged. Zero default mask erosion; category-preserving confidence, color-guided boundary upsampling, crisp/soft edge and signed edge correction, existing manual strokes preserved. Skin-aware depth normalization, boundary-aware smoothing and bounded depth integration; unchanged model. Synthetic boundary and slope tests passed. No new paid API, no customer photo upload. Real segmentation and performance require device tests. Existing pigment mode and lighting retained.

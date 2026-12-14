@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='15.0.0',PREFIX='mocklab-stable-',CACHE=PREFIX+VERSION,ROOT=new URL('./',self.location);
+const VERSION='16.0.0',PREFIX='mocklab-stable-',CACHE=PREFIX+VERSION,ROOT=new URL('./',self.location);
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./depth-worker.js'];
 const urls=FILES.map(p=>new URL(p,ROOT).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})))})()));

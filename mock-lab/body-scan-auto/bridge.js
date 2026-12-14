@@ -2,6 +2,7 @@
 // The upstream bench, stores and workers are used unchanged for real reconstruction.
 window.mocklabScan = {
   protocol: 1,
+  revision: 4,
   async run(files, video, onStep) {
     if (window.__mocklabRunning) throw new Error('Bir tarama zaten çalışıyor.')
     window.__mocklabRunning = true
@@ -33,20 +34,41 @@ window.mocklabScan = {
       const detected = await b.detect({ detector: 'sift', maxDim: mobile ? 960 : 1600 })
       if (detected.images < 8 || detected.keypoints < 300) throw new Error('Yeterli görüntü ayrıntısı bulunamadı. Aydınlatmayı ve netliği iyileştir.')
       step(3, '3/7 · Görüntülerin ortak noktaları eşleştiriliyor.')
-      const matched = await b.match({ strategy: video ? 'sequential' : 'exhaustive', matcher: 'bruteforce', useGpu: !!navigator.gpu })
+      const matched = await b.match({ strategy: video ? 'sequential' : 'exhaustive', matcher: 'bruteforce', useGpu: !mobile && !!navigator.gpu })
       if (matched.accepted < 5) throw new Error('Görüntüler yeterince eşleşmedi. Kamerayı daha yavaş hareket ettir.')
       step(4, '4/7 · Gerçek kamera konumları ve seyrek 3D yapı hesaplanıyor.')
       const sparse = await b.reconstruct({ posePriors: false })
       if (sparse.cameras < Math.max(6, Math.ceil(n * .6)) || sparse.points < 100) throw new Error('Yalnızca ' + sparse.cameras + '/' + n + ' kamera çözüldü. Taranan alanı yeniden çek.')
       step(5, '5/7 · ' + sparse.cameras + ' kamera çözüldü. Derinlik haritaları ve yoğun nokta bulutu hesaplanıyor.')
-      const depth = await b.depth({ useGpu: !!navigator.gpu, ...(mobile ? { maxDim: 640, bestK: 3 } : {}) })
-      if (depth.depthMaps < 3) throw new Error('Yeterli derinlik verisi yok.')
+      // Use the production store directly: the benchmark wrapper also reads all saved
+      // depth planes to hash them, an unnecessary memory spike on mobile.
+      const depthOnce = async (gpu, dim) => {
+        const budget = useComputeSettings().memBudgetBytes.value
+        const settings = depthRunSettings({
+          ...(mobile ? { maxDim: dim, maxSources: 4, bestK: 3, iterations: 3, method: 'fast' } : {}),
+          keepMaps: false,
+        }, { useGpu: gpu, memBudgetBytes: mobile ? Math.min(budget || 192*1048576,192*1048576) : budget })
+        await recon.computeDepthMaps(settings, report)
+        return recon.depthMapCount
+      }
+      const tryGpu = !mobile && !!navigator.gpu
+      let maps = 0, firstError = ''
+      try {
+        step(5, '5/7 · Derinlik: ' + (tryGpu ? 'GPU' : 'CPU') + ' hesaplaması.')
+        maps = await depthOnce(tryGpu, 640)
+      } catch (e) { firstError = (e?.name || 'Error') + ': ' + e.message }
+      if (maps < 3 && tryGpu) {
+        step(5, '5/7 · GPU derinliği yetersiz. CPU ile yeniden deneniyor.')
+        try { maps = await depthOnce(false, 640) } catch (e) { firstError += ' | CPU: ' + e.message }
+      }
+      if (maps < 3) throw new Error('Derinlik haritası: ' + maps + '/3 gerekli. ' + (firstError ? firstError + '. ' : '') + 'Aynı sabit kolun gerçek, örtüşen çekimlerini kullan. Yapay üretilmiş farklı pozlar güvenilir değildir.')
+      step(5, '5/7 · ' + maps + ' derinlik haritası hazır. Yoğun nokta bulutu hesaplanıyor.')
       const dense = await b.dense()
       if (dense.points < 1000) throw new Error('Yoğun yüzey yetersiz: ' + dense.points + ' nokta.')
       step(6, '6/7 · ' + dense.points + ' nokta: mesh ve gerçek fotoğraf dokusu oluşturuluyor.')
       const mesh = await b.mesh({ texture: false, fillHoles: false, trim: 'strong', maxTriangles: mobile ? 80000 : 180000 })
       if (mesh.triangles < 100) throw new Error('Kullanılabilir üçgen yüzey oluşmadı.')
-      await b.texture({ pageSize: mobile ? 1024 : 2048, maxPages: 2, maxScale: mobile ? .5 : .65, unseen: 'remove', levelColours: true, useGpu: !!navigator.gpu })
+      await b.texture({ pageSize: mobile ? 1024 : 2048, maxPages: 2, maxScale: mobile ? .5 : .65, unseen: 'remove', levelColours: true, useGpu: !mobile && !!navigator.gpu })
       const exported = await b.meshexport({ formats: ['glb'] })
       const blob = window.__benchExports?.[0]
       if (!exported.files?.length || !blob?.size) throw new Error('Dokulu GLB üretilemedi.')
@@ -63,7 +85,7 @@ window.mocklabScan = {
           await flushPersistence()
           await projects.deleteProjectById(id)
         } catch (e) {
-          step(7, 'Yerel geçici proje temizlenemedi; tarayıcı site verilerinde kalmış olabilir.')
+          try { onStep(5, 'Yerel geçici proje temizlenemedi (' + (e?.name || 'Error') + '): ' + e.message + '. Tarayıcı site verilerinde kalmış olabilir.') } catch (_) {}
           console.warn('MockLab local project cleanup:', e)
         }
       }

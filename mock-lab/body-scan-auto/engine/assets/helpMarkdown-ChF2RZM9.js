@@ -1,4 +1,4 @@
-var ki=Object.defineProperty;var en=a=>{throw TypeError(a)};var Si=(a,e,t)=>e in a?ki(a,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):a[e]=t;var K=(a,e,t)=>Si(a,typeof e!="symbol"?e+"":e,t),Ai=(a,e,t)=>e.has(a)||en("Cannot "+t);var tn=(a,e,t)=>e.has(a)?en("Cannot add the same private member more than once"):e instanceof WeakSet?e.add(a):e.set(a,t);var At=(a,e,t)=>(Ai(a,e,"access private method"),t);import{bQ as I}from"./bench-D0_R56sk.js";import{p as Ti}from"./references-CE5qu_Cc.js";const Mi=`---
+var ki=Object.defineProperty;var en=a=>{throw TypeError(a)};var Si=(a,e,t)=>e in a?ki(a,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):a[e]=t;var K=(a,e,t)=>Si(a,typeof e!="symbol"?e+"":e,t),Ai=(a,e,t)=>e.has(a)||en("Cannot "+t);var tn=(a,e,t)=>e.has(a)?en("Cannot add the same private member more than once"):e instanceof WeakSet?e.add(a):e.set(a,t);var At=(a,e,t)=>(Ai(a,e,"access private method"),t);import{bQ as I}from"./bench-DnoBV-eX.js";import{p as Ti}from"./references-CE5qu_Cc.js";const Mi=`---
 id: baseline
 title: Baseline
 aliases: stereo baseline, baselines

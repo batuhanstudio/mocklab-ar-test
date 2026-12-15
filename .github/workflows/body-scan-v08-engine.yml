@@ -1,0 +1,89 @@
+name: Body Scan V08 - quality profiles
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/body-scan-v08-engine.yml'
+      - 'mock-lab/body-scan-v08/bridge.js'
+permissions:
+  contents: write
+concurrency:
+  group: mocklab-body-scan-v08-engine
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mocklab
+      - uses: actions/checkout@v4
+        with:
+          repository: fdahle/websfm
+          ref: 3fb4f7c871770ef41ebdf3ef7d1f10d814f12e32
+          path: websfm
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned engine
+        working-directory: websfm
+        run: npm ci
+      - name: Attach Mock Lab bridge and build
+        working-directory: websfm
+        env:
+          VITE_BASE_PATH: /mocklab-ar-test/mock-lab/body-scan-v08/engine/
+        run: |
+          # Safari implements move(destination, name), not move(name).
+          # Use the existing portable copy path and keep staged data until the copy succeeds.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/utils/opfs/depth.js')
+          s = p.read_text()
+          old = '\n'.join([
+              '        await removeFileIn(dir, name)',
+              "        if (typeof handle.move === 'function') {",
+              '          await handle.move(name)',
+              '        } else {',
+              '          await writeBin(dir, name, await (await handle.getFile()).arrayBuffer())',
+              '          await removeFileIn(dir, staged)',
+              '        }',
+          ])
+          new = "        await writeBin(dir, name, await (await handle.getFile()).arrayBuffer())\n        await removeFileIn(dir, staged)"
+          assert s.count(old) == 1, 'Pinned depth storage source changed'
+          p.write_text(s.replace(old, new))
+          PY
+          cat ../mocklab/mock-lab/body-scan-v08/bridge.js >> tests/bench/bench.js
+          export BENCH_OUT_DIR="$GITHUB_WORKSPACE/engine-dist"
+          npx vite build --config scripts/bench/websfm/vite.bench.config.mjs
+          test -s "$BENCH_OUT_DIR/tests/bench/bench.html"
+          test -s "$BENCH_OUT_DIR/LICENSE"
+          printf '%s\n' '{"protocol":1,"build":"6","upstream":"3fb4f7c871770ef41ebdf3ef7d1f10d814f12e32"}' > "$BENCH_OUT_DIR/mocklab-engine.json"
+      - name: Verify artifact and exclude optional datasets
+        run: |
+          rm -rf engine-dist/examples engine-dist/models
+          test -s engine-dist/mocklab-engine.json
+          test -z "$(find engine-dist -type f -size +95M -print)"
+          test "$(du -sm engine-dist | cut -f1)" -lt 800
+      - name: Upload verified build
+        uses: actions/upload-artifact@v4
+        with:
+          name: body-scan-v08-engine
+          path: engine-dist/
+          retention-days: 7
+      - name: Publish only isolated experiment directory
+        working-directory: mocklab
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          dest=mock-lab/body-scan-v08/engine
+          mkdir -p "$dest"
+          rsync -a --delete ../engine-dist/ "$dest/"
+          git add -- "$dest"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Body Scan V08 local engine assets"
+          git push origin HEAD:main

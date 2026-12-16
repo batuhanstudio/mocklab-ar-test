@@ -26,19 +26,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: body-scan-v10-neural-proof
-          path: ${{ runner.temp }}/body-scan-v10-proof/
+          path: ${{ runner.temp }}/body-scan-v10-proof-hq/
           retention-days: 14
       - name: Publish only verified synthetic fixture outputs
         run: |
           set -e
-          test -s "${RUNNER_TEMP}/body-scan-v10-proof/proof.json"
-          test -s "${RUNNER_TEMP}/body-scan-v10-proof/model.glb"
+          test -s "${RUNNER_TEMP}/body-scan-v10-proof-hq/proof.json"
+          test -s "${RUNNER_TEMP}/body-scan-v10-proof-hq/model.glb"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git checkout -B main origin/main
           mkdir -p mock-lab/body-scan-v10/proof-hq
-          cp "${RUNNER_TEMP}/body-scan-v10-proof/"* mock-lab/body-scan-v10/proof-hq/
+          cp "${RUNNER_TEMP}/body-scan-v10-proof-hq/"* mock-lab/body-scan-v10/proof-hq/
           git add mock-lab/body-scan-v10/proof-hq
           git diff --cached --quiet || git commit -m "Publish high-resolution learned V10 proof"
           git push origin HEAD:main

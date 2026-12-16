@@ -1,0 +1,31 @@
+name: Body Scan V10 browser neural test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/body-scan-v10-browser.yml'
+permissions:
+  contents: read
+jobs:
+  real-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install local browser test runtime
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start local copy of the app and run real model
+        run: |
+          python3 -m http.server 8765 > /tmp/body-scan-http.log 2>&1 &
+          node mock-lab/body-scan-v10/test-browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-generated-neural-model
+          path: browser-neural-proof.glb
+          retention-days: 7

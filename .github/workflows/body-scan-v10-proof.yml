@@ -1,0 +1,44 @@
+name: Body Scan V10 - real neural proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/body-scan-v10-proof.yml'
+permissions:
+  contents: write
+concurrency:
+  group: body-scan-v10-proof
+  cancel-in-progress: false
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install inference runtime
+        run: python -m pip install --disable-pip-version-check onnxruntime==1.23.2 numpy==2.2.6 pillow==11.3.0 scipy==1.15.3 scikit-image==0.25.2 trimesh==4.8.3
+      - name: Run learned background segmentation and 3D inference on synthetic test photo
+        run: python mock-lab/body-scan-v10/proof.py --cache "${RUNNER_TEMP}/mocklab-v10-models" --out "${RUNNER_TEMP}/body-scan-v10-proof" --res 96
+      - uses: actions/upload-artifact@v4
+        with:
+          name: body-scan-v10-neural-proof
+          path: ${{ runner.temp }}/body-scan-v10-proof/
+          retention-days: 14
+      - name: Publish only verified synthetic fixture outputs
+        run: |
+          set -e
+          test -s "${RUNNER_TEMP}/body-scan-v10-proof/proof.json"
+          test -s "${RUNNER_TEMP}/body-scan-v10-proof/model.glb"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p mock-lab/body-scan-v10/proof
+          cp "${RUNNER_TEMP}/body-scan-v10-proof/"* mock-lab/body-scan-v10/proof/
+          git add mock-lab/body-scan-v10/proof
+          git diff --cached --quiet || git commit -m "Publish actual V10 neural reconstruction proof"
+          git push origin HEAD:main

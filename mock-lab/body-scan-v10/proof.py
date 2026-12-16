@@ -121,6 +121,9 @@ def main():
     if not len(pieces):raise RuntimeError("No surface component")
     mesh=max(pieces,key=lambda m:len(m.faces))
     if len(mesh.faces)<200:raise RuntimeError("Too few learned triangles")
+    # Mild Taubin smoothing after learned isosurface, preserving overall shape.
+    trimesh.smoothing.filter_taubin(mesh,lamb=.42,nu=.46,iterations=5)
+    mesh.fix_normals()
     _,rgb=decode(dec,tri,np.asarray(mesh.vertices,dtype=np.float32))
     mesh.visual.vertex_colors=np.column_stack((np.clip(rgb,0,1)*255,np.full(len(rgb),255))).astype(np.uint8)
     mesh.fix_normals()

@@ -23,9 +23,9 @@ function rotate(points,angle){const a=rad(-angle),cs=Math.cos(a),sn=Math.sin(a),
 async function decode(session,tri,p){const out=await run(session,sampleFeatures(tri,p),[p.length/3,120]);const densityKey=session.outputNames.find(k=>k.toLowerCase().includes('density'))||session.outputNames[0],colorKey=session.outputNames.find(k=>k.toLowerCase().includes('color')||k.toLowerCase().includes('rgb'))||session.outputNames[1];const d=Float32Array.from(out[densityKey].data),c=Float32Array.from(out[colorKey].data);release(out);if(d.length!==p.length/3||c.length!==p.length)throw Error('Sinir ağı çıkış şekli hatalı');return{d,c}}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function taubin(p,ix){const adj=Array.from({length:p.length/3},()=>new Set());for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2];adj[a].add(b).add(c);adj[b].add(a).add(c);adj[c].add(a).add(b)}let points=p;for(let k=0;k<4;k++){const out=new Float32Array(points.length),w=k%2===0?.42:-.46;for(let i=0;i<adj.length;i++){const v=adj[i],cnt=v.size;for(let j=0;j<3;j++){let sum=0;for(const q of v)sum+=points[q*3+j];const x=points[i*3+j];out[i*3+j]=cnt?x+w*(sum/cnt-x):x}}points=out}return points}
-async function generate(images,quality,id,allowCPU=false){
+async function generate(images,quality,id,allowCPU=false,forceCPU=false){
  await stage('AI çalışma motoru',runtime);if(segSession){await segSession.release();segSession=null}
- let adapter=null;try{adapter=navigator.gpu?await navigator.gpu.requestAdapter():null}catch(_){}
+ let adapter=null;try{adapter=!forceCPU&&navigator.gpu?await navigator.gpu.requestAdapter():null}catch(_){}
  if(!adapter&&!allowCPU)throw Error('WebGPU kullanılamıyor. Gelişmiş ayarlardan CPU modunu aç.');
  const ep=adapter?['webgpu','wasm']:['wasm'],n=quality==='high'?100:72;
  let enc,dec;
@@ -39,7 +39,15 @@ async function generate(images,quality,id,allowCPU=false){
       tell(id,'2/4 · 485 MB AI ağırlığı yükleniyor · '+(providers[0]==='webgpu'?'GPU':'CPU')+(a?' · alternatif bağlantı':''),7);
       try{return await ort.InferenceSession.create(graph,{executionProviders:providers,externalData:[{path:'triplane_q8.onnx.data',data:paths[a]}]})}catch(e){error=e;if(a===0)await wait(500)}
     }
-    throw error;
+    // Safari can fail when ORT downloads large external weights itself.
+    // Fetch as a Blob instead; ORT accepts Blob as an external-data source.
+    tell(id,'2/4 · Alternatif dosya yükleme (485 MB)…',9);
+    try{
+      const res=await getResponse(alternate(weights)),blob=await res.blob();
+      if(blob.size<450000000||blob.size>520000000)throw Error('AI ağırlığı eksik: '+Math.round(blob.size/1e6)+' MB');
+      tell(id,'2/4 · AI dosyası alındı; '+providers[0]+' hazırlanıyor…',12);
+      return await ort.InferenceSession.create(graph,{executionProviders:providers,externalData:[{path:'triplane_q8.onnx.data',data:blob}]});
+    }catch(e){throw Error(detail(error)+' / alternatif dosya: '+detail(e))}
   }
   let activeEP=ep;
   try{enc=await createEncoder(activeEP)}catch(e){
@@ -71,4 +79,4 @@ async function generate(images,quality,id,allowCPU=false){
   const glb=exportGLB(p,m.indices,rgb);tell(id,'Yapay zekâ modeli hazır.',100);postMessage({id,type:'model',glb,triangles:m.indices.length/3,views:images.length},[glb])
  }finally{try{await enc?.release()}catch(_){}try{await dec?.release()}catch(_){}}
 }
-onmessage=async e=>{const {id,type}=e.data;try{if(type==='segment')await segment(e.data.image,id);else if(type==='generate')await generate(e.data.images,e.data.quality,id,e.data.cpu)}catch(err){postMessage({id,type:'error',message:err?.message||String(err)})}};
+onmessage=async e=>{const {id,type}=e.data;try{if(type==='segment')await segment(e.data.image,id);else if(type==='generate')await generate(e.data.images,e.data.quality,id,e.data.cpu,e.data.forceCPU)}catch(err){postMessage({id,type:'error',message:err?.message||String(err)})}};

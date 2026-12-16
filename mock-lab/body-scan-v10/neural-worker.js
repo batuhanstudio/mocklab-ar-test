@@ -4,9 +4,14 @@ const BASE='https://huggingface.co/cgb/triposr-onnx-webgpu/resolve/6f63d20348a16
 const SEG='https://huggingface.co/edgetools/u2netp/resolve/main/u2netp.onnx';
 const HASH={seg:'309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',encoder:'7721f5a45e79e02de8c6e909c21fb8e922fd0b594038a8fc1cfefa42c79ad6d5',decoder:'6ff43581f1d2b46aa61764c2729a8d33985b51cb6c8088cf36ffee3fd70355eb'};
 let ort,segSession;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const detail=e=>e?.message||String(e);
+const alternate=url=>url+(url.includes('?')?'&':'?')+'download=true';
+async function stage(name,fn){try{return await fn()}catch(e){throw Error(name+': '+detail(e))}}
+async function getResponse(url){let err;for(let i=0;i<3;i++){try{const r=await fetch(i===1?alternate(url):url,{cache:i?'reload':'force-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r}catch(e){err=e;if(i<2)await wait(400*(i+1))}}throw Error(detail(err)+' (3 deneme)')}
 const tell=(id,text,pct)=>postMessage({type:'progress',id,text,pct});
 async function runtime(){if(!ort){ort=await import(ORT_URL+'ort.webgpu.min.mjs');ort.env.wasm.wasmPaths=ORT_URL;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false}return ort}
-async function checked(url,sha){const r=await fetch(url,{cache:'force-cache'});if(!r.ok)throw Error('Model dosyası HTTP '+r.status);const a=new Uint8Array(await r.arrayBuffer());if(sha){const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');if(h!==sha)throw Error('Model dosyası doğrulanamadı.')}return a}
+async function checked(url,sha){const r=await getResponse(url);const a=new Uint8Array(await r.arrayBuffer());if(sha){const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',a)),x=>x.toString(16).padStart(2,'0')).join('');if(h!==sha)throw Error('Model dosyası doğrulanamadı.')}return a}
 async function run(s,data,dims){const t=new ort.Tensor('float32',data,dims);try{return await s.run({[s.inputNames[0]]:t})}finally{t.dispose()}}
 function release(out){for(const v of Object.values(out))v.dispose?.()}
 function canvas(w,h){return new OffscreenCanvas(w,h)}
@@ -19,22 +24,36 @@ async function decode(session,tri,p){const out=await run(session,sampleFeatures(
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function taubin(p,ix){const adj=Array.from({length:p.length/3},()=>new Set());for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2];adj[a].add(b).add(c);adj[b].add(a).add(c);adj[c].add(a).add(b)}let points=p;for(let k=0;k<4;k++){const out=new Float32Array(points.length),w=k%2===0?.42:-.46;for(let i=0;i<adj.length;i++){const v=adj[i],cnt=v.size;for(let j=0;j<3;j++){let sum=0;for(const q of v)sum+=points[q*3+j];const x=points[i*3+j];out[i*3+j]=cnt?x+w*(sum/cnt-x):x}}points=out}return points}
 async function generate(images,quality,id,allowCPU=false){
- await runtime();if(segSession){await segSession.release();segSession=null}
- const adapter=navigator.gpu?await navigator.gpu.requestAdapter():null;
- if(!adapter&&!allowCPU)throw Error('Bu tarayıcı WebGPU sunmuyor. Kanıt modelini açabilirsin; gerçek üretim için WebGPU destekli tarayıcı veya CPU deneyi gerekir.');
+ await stage('AI çalışma motoru',runtime);if(segSession){await segSession.release();segSession=null}
+ let adapter=null;try{adapter=navigator.gpu?await navigator.gpu.requestAdapter():null}catch(_){}
+ if(!adapter&&!allowCPU)throw Error('WebGPU kullanılamıyor. Gelişmiş ayarlardan CPU modunu aç.');
  const ep=adapter?['webgpu','wasm']:['wasm'],n=quality==='high'?100:72;
  let enc,dec;
  try{
-  tell(id,'485 MB gerçek 3D model ağırlığı indiriliyor. İlk açılış internet hızına bağlı.',4);
-  const graph=await checked(BASE+'triplane_q8.onnx',HASH.encoder);
-  enc=await ort.InferenceSession.create(graph,{executionProviders:ep,externalData:[{path:'triplane_q8.onnx.data',data:BASE+'triplane_q8.onnx.data'}]});
+  tell(id,'1/4 · AI model yapısı indiriliyor…',4);
+  const graph=await stage('AI model yapısı',()=>checked(BASE+'triplane_q8.onnx',HASH.encoder));
+  const weights=BASE+'triplane_q8.onnx.data';
+  async function createEncoder(providers){
+    const paths=[weights,alternate(weights)];let error;
+    for(let a=0;a<paths.length;a++){
+      tell(id,'2/4 · 485 MB AI ağırlığı yükleniyor · '+(providers[0]==='webgpu'?'GPU':'CPU')+(a?' · alternatif bağlantı':''),7);
+      try{return await ort.InferenceSession.create(graph,{executionProviders:providers,externalData:[{path:'triplane_q8.onnx.data',data:paths[a]}]})}catch(e){error=e;if(a===0)await wait(500)}
+    }
+    throw error;
+  }
+  let activeEP=ep;
+  try{enc=await createEncoder(activeEP)}catch(e){
+   if(activeEP[0]!=='webgpu'||!allowCPU)throw Error('AI ağırlığı / '+activeEP[0]+' başlatma: '+detail(e));
+   tell(id,'GPU başlatılamadı; CPU moduna geçiliyor…',8);activeEP=['wasm'];
+   enc=await stage('AI ağırlığı / CPU başlatma',()=>createEncoder(activeEP));
+  }
   const tris=[];
   for(let i=0;i<images.length;i++){
    tell(id,'Sinir ağı '+(i+1)+'/'+images.length+' fotoğrafın 3D özelliklerini hesaplıyor…',15+20*i/images.length);
    const data=new Float32Array(images[i].data);if(data.length!==3*512*512)throw Error('Girdi 512×512 değil.');
-   const o=await run(enc,data,[1,3,512,512]);const tri=Float32Array.from(o[enc.outputNames[0]].data);release(o);if(tri.length!==3*40*64*64||!tri.every(Number.isFinite))throw Error('3D özellik ağı geçersiz çıktı döndürdü.');tris.push({tri,angle:images[i].angle||0});
+   let o;try{o=await run(enc,data,[1,3,512,512])}catch(e){if(activeEP[0]!=='webgpu'||!allowCPU)throw Error('AI fotoğraf işleme: '+detail(e));await enc.release();enc=null;activeEP=['wasm'];tell(id,'GPU işleme başarısız; CPU deneniyor…',15);enc=await stage('CPU başlatma',()=>createEncoder(activeEP));o=await stage('CPU fotoğraf işleme',()=>run(enc,data,[1,3,512,512]))}const tri=Float32Array.from(o[enc.outputNames[0]].data);release(o);if(tri.length!==3*40*64*64||!tri.every(Number.isFinite))throw Error('3D özellik ağı geçersiz çıktı döndürdü.');tris.push({tri,angle:images[i].angle||0});
   }
-  await enc.release();enc=null;dec=await ort.InferenceSession.create(await checked(BASE+'decoder.onnx',HASH.decoder),{executionProviders:['wasm']});
+  await enc.release();enc=null;tell(id,'3/4 · Yüzey çözümleyici hazırlanıyor…',33);dec=await stage('Yüzey çözümleyici',async()=>ort.InferenceSession.create(await checked(BASE+'decoder.onnx',HASH.decoder),{executionProviders:['wasm']}));
   const field=new Float32Array(n*n*n),batch=4096;
   for(let start=0;start<field.length;start+=batch){const count=Math.min(batch,field.length-start),points=gridPoints(n,start,count),s=new Float32Array(count),w=new Float32Array(count);
    for(const view of tris){const local=rotate(points,view.angle),{d}=await decode(dec,view.tri,local);for(let i=0;i<count;i++){if(!Number.isFinite(d[i]))throw Error('Geçersiz yoğunluk alanı.');const weight=.7+.8*Math.max(0,local[i*3]);s[i]+=Math.log(Math.max(1e-7,d[i]))*weight;w[i]+=weight}}
@@ -50,6 +69,6 @@ async function generate(images,quality,id,allowCPU=false){
   // The learned coordinate system is Z-up; rotate into glTF's Y-up without changing shape.
   for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2];p[i]=y;p[i+1]=z;p[i+2]=x}
   const glb=exportGLB(p,m.indices,rgb);tell(id,'Yapay zekâ modeli hazır.',100);postMessage({id,type:'model',glb,triangles:m.indices.length/3,views:images.length},[glb])
- }finally{await enc?.release();await dec?.release()}
+ }finally{try{await enc?.release()}catch(_){}try{await dec?.release()}catch(_){}}
 }
 onmessage=async e=>{const {id,type}=e.data;try{if(type==='segment')await segment(e.data.image,id);else if(type==='generate')await generate(e.data.images,e.data.quality,id,e.data.cpu)}catch(err){postMessage({id,type:'error',message:err?.message||String(err)})}};

@@ -11,6 +11,12 @@ jobs:
   real-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,13 +25,13 @@ jobs:
       - name: Install local browser test runtime
         run: |
           npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ matrix.browser }}
       - name: Start local copy of the app and run real model
         run: |
           python3 -m http.server 8765 > /tmp/body-scan-http.log 2>&1 &
           node mock-lab/body-scan-v10/test-browser.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: browser-generated-neural-model
+          name: browser-generated-neural-model-${{ matrix.browser }}
           path: browser-neural-proof.glb
           retention-days: 7

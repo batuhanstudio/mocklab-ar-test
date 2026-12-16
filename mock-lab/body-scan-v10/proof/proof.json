@@ -1,0 +1,16 @@
+{
+  "engine": "TripoSR (local ONNX, no Tripo API)",
+  "model_revision": "6f63d20348a169e9a2f04bdd8c520816dd3200e0",
+  "source": "synthetic forearm image",
+  "input_sha256": "68ff1aa5496812eae2202f5043ace7896e9e5b2380c3714e065f1ecf7e7a74d0",
+  "model_sha256": "47e25595f921d9f12660ff38fa7feedf45473b141c03d9b52f1c673789f9e6c5",
+  "mesh_faces": 6876,
+  "mesh_vertices": 3440,
+  "field_min": 7.138012279028771e-07,
+  "field_max": 2653.9345703125,
+  "seconds": 15.11,
+  "provider": "CPUExecutionProvider",
+  "inference": "passed",
+  "views": 1,
+  "grid_resolution": 96
+}
